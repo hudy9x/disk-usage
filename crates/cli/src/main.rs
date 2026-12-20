@@ -7,8 +7,8 @@ use anyhow::{Result, bail};
 use clap::{Parser, Subcommand};
 use diskusage_core::history::{before_is_estimate, culprits};
 use diskusage_core::{
-    Baseline, Node, NodeKind, Progress, Store, format_bytes, format_delta, format_time, home_dir,
-    scan_and_save, schedule,
+    Baseline, Node, NodeKind, Progress, Store, cleanup, format_bytes, format_delta, format_time,
+    home_dir, scan_and_save, schedule,
 };
 
 #[derive(Parser)]
@@ -60,6 +60,8 @@ enum Cmd {
         #[arg(long, default_value_t = 10)]
         top: usize,
     },
+    /// List cleanup suggestions from the newest snapshot of the home folder.
+    Cleanup,
 }
 
 #[derive(Subcommand)]
@@ -97,6 +99,42 @@ fn parse_baseline(s: &str) -> Result<Baseline> {
 
 fn main() -> Result<()> {
     match Cli::parse().cmd {
+        Cmd::Cleanup => {
+            let home = home_dir();
+            let store = Store::open_default()?;
+            let Some(info) = store.latest(&home.to_string_lossy())? else {
+                bail!("chưa có snapshot nào — chạy `diskusage scan` trước");
+            };
+            let tree = store.load_tree(&info)?;
+            let report = cleanup::find(&tree, &home, &home);
+            for safety in cleanup::Safety::ALL {
+                let items: Vec<_> = report
+                    .findings
+                    .iter()
+                    .filter(|f| f.category.safety == safety)
+                    .collect();
+                if items.is_empty() {
+                    continue;
+                }
+                let total: u64 = items.iter().map(|f| f.size).sum();
+                println!("\n{} — {}", safety.title(), format_bytes(total));
+                for f in items {
+                    println!(
+                        "  {:>10}  ~/{}  ({})",
+                        format_bytes(f.size),
+                        f.rel_path,
+                        f.category.title
+                    );
+                }
+            }
+            println!("\nCó thể dọn: {}", format_bytes(report.total()));
+            if !report.protected.is_empty() {
+                println!("\nĐược bảo vệ (dữ liệu trình duyệt, không bao giờ gợi ý xoá):");
+                for (path, size) in &report.protected {
+                    println!("  {:>10}  ~/{path}", format_bytes(*size));
+                }
+            }
+        }
         Cmd::Scan {
             root,
             trigger,

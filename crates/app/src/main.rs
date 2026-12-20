@@ -5,13 +5,14 @@ use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 
 use diskusage_core::{
-    Baseline, Node, NodeKind, Progress, SnapshotInfo, Store, format_ago, format_bytes,
+    Baseline, Node, NodeKind, Progress, SnapshotInfo, Store, cleanup, format_ago, format_bytes,
     format_duration, format_time, home_dir, schedule,
 };
 use gpui_kit::assets::IconName;
 use gpui_kit::component::theme::Theme;
 
 mod changes;
+mod cleaning;
 mod icons;
 mod scanning;
 mod settings;
@@ -52,6 +53,7 @@ impl Source {
 enum View {
     Browse,
     Changes,
+    Cleanup,
 }
 
 /// Finder-style column browser: column k lists the children of the item
@@ -80,6 +82,7 @@ struct DiskUsage {
     view: View,
     baseline: Baseline,
     changes: Option<changes::Changes>,
+    cleanup: cleaning::CleanupState,
     /// Hours of the installed launchd schedule.
     schedule_hours: Option<Vec<u32>>,
     last_scheduled: Option<SnapshotInfo>,
@@ -116,6 +119,7 @@ impl DiskUsage {
             view: View::Browse,
             baseline: Baseline::Previous,
             changes: None,
+            cleanup: cleaning::CleanupState::default(),
             schedule_hours: None,
             last_scheduled: None,
             schedule_draft: ScheduleDraft::default(),
@@ -186,6 +190,7 @@ impl DiskUsage {
         self.marked.clear();
         self.tree = Some(Arc::new(tree));
         self.source = Some(source);
+        self.refresh_cleanup();
     }
 
     fn root_key(&self) -> String {
@@ -590,6 +595,12 @@ impl DiskUsage {
                 icons::chart_columns(),
                 "Thay đổi",
                 View::Changes,
+            ))
+            .child(view_button(
+                "view-cleanup",
+                icons::sparkles(),
+                "Dọn dẹp",
+                View::Cleanup,
             ));
 
         let scan_label = match &self.scanning {
@@ -643,15 +654,15 @@ impl DiskUsage {
     /// Move rows of the folder at `parent` to the Trash, then drop them from
     /// the tree shown (the stored snapshots are left as they were).
     fn trash(&mut self, parent: &[u32], targets: &[Target], cx: &mut Context<Self>) {
-        let mut ctx = trash::TrashContext::default();
-        {
-            use trash::macos::{DeleteMethod, TrashContextExtMacos as _};
-            // Finder's AppleScript route would ask for Automation access.
-            ctx.set_delete_method(DeleteMethod::NsFileManager);
-        }
+        let ctx = trash_context();
         let mut removed = Vec::new();
         let mut failed = Vec::new();
+        let home = home_dir();
         for t in targets {
+            if cleanup::protects(&t.path, &home) {
+                failed.push(format!("{}: chứa dữ liệu trình duyệt", t.name));
+                continue;
+            }
             match ctx.delete(&t.path) {
                 Ok(()) => removed.push(t),
                 Err(e) => failed.push(format!("{}: {e}", t.name)),
@@ -689,6 +700,54 @@ impl DiskUsage {
             self.anchor = None;
             self.column_scrolls.truncate(column + 1);
         }
+        self.refresh_cleanup();
+        self.disk = diskusage_core::volume::usage(&self.root_path);
+        cx.notify();
+    }
+
+    /// Move findings of the cleanup tab (paths relative to the root) to the
+    /// Trash, then drop them from the tree shown. The browser keeps the
+    /// folder it had selected, as far as it still exists.
+    fn trash_rel_paths(&mut self, rels: &[String], cx: &mut Context<Self>) {
+        let ctx = trash_context();
+        let home = home_dir();
+        let mut removed = Vec::new();
+        let mut failed = Vec::new();
+        for rel in rels {
+            let path = self.root_path.join(rel);
+            if cleanup::protects(&path, &home) {
+                failed.push(format!("{rel}: chứa dữ liệu trình duyệt"));
+                continue;
+            }
+            match ctx.delete(&path) {
+                Ok(()) => removed.push(rel),
+                Err(e) => failed.push(format!("{rel}: {e}")),
+            }
+        }
+        self.error = (!failed.is_empty())
+            .then(|| format!("Không chuyển được vào Thùng rác — {}", failed.join("; ")).into());
+        if let Some(tree) = self.tree.as_mut()
+            && !removed.is_empty()
+        {
+            let keep: Vec<String> = tree
+                .names_at(&self.selection)
+                .map(|v| v.into_iter().map(String::from).collect())
+                .unwrap_or_default();
+            let tree = Arc::make_mut(tree);
+            for rel in &removed {
+                if let Some(at) = index_path(tree, rel.split('/')) {
+                    tree.remove_at(&at);
+                }
+            }
+            self.selection = index_path_prefix(tree, keep.iter().map(String::as_str));
+            self.marked.clear();
+            self.anchor = None;
+            self.column_scrolls.truncate(1);
+        }
+        for rel in &removed {
+            self.cleanup.picked.remove(*rel);
+        }
+        self.refresh_cleanup();
         self.disk = diskusage_core::volume::usage(&self.root_path);
         cx.notify();
     }
@@ -746,6 +805,7 @@ impl DiskUsage {
         // The active (rightmost) selection gets the strong highlight, its
         // ancestors in earlier columns a quiet one, like Finder.
         let is_active_column = column + 1 == self.selection.len();
+        let home = home_dir();
 
         range
             .filter_map(|ix| {
@@ -758,6 +818,14 @@ impl DiskUsage {
                 let has_children = node.kind == NodeKind::Dir && !node.children.is_empty();
                 // "(các mục nhỏ hơn)" is not a real path: no menu for it.
                 let fs_path = self.fs_path(&self.selection[..column], ix as u32);
+                let suggested = fs_path
+                    .as_ref()
+                    .and_then(|p| p.strip_prefix(&self.root_path).ok())
+                    .and_then(|rel| self.cleanup.by_path.get(rel.to_str()?))
+                    .copied();
+                let locked = fs_path
+                    .as_ref()
+                    .is_some_and(|p| cleanup::is_browser_data_path(p, &home));
 
                 let row = h_flex()
                     .id(ix)
@@ -792,6 +860,31 @@ impl DiskUsage {
                             })
                             .child(node.name.clone()),
                     )
+                    .when_some(suggested, |el, safety| {
+                        let color = cleaning::safety_color(safety, &theme);
+                        el.child(
+                            div()
+                                .flex_none()
+                                .px_1p5()
+                                .rounded_sm()
+                                .text_xs()
+                                .bg(color.opacity(0.12))
+                                .text_color(color)
+                                .child(cleaning::safety_badge(safety)),
+                        )
+                    })
+                    .when(locked, |el| {
+                        el.child(
+                            div()
+                                .id(("lock", ix))
+                                .flex_none()
+                                .child(icons::lock().size(px(12.)).text_color(muted))
+                                .tooltip(|window, cx| {
+                                    Tooltip::new("Dữ liệu trình duyệt — được bảo vệ")
+                                        .build(window, cx)
+                                }),
+                        )
+                    })
                     .child(
                         div()
                             .flex_none()
@@ -817,6 +910,8 @@ impl DiskUsage {
                         }
                         let n = targets.len();
                         let paths: Vec<PathBuf> = targets.iter().map(|t| t.path.clone()).collect();
+                        let home = home_dir();
+                        let blocked = paths.iter().any(|p| cleanup::protects(p, &home));
                         let (this, parent_at) = (this.clone(), parent_at.clone());
                         menu.item(
                             PopupMenuItem::new(if n > 1 {
@@ -828,23 +923,32 @@ impl DiskUsage {
                             .on_click(move |_, _, _| reveal_in_finder(&paths)),
                         )
                         .separator()
-                        .item(
-                            PopupMenuItem::new(if n > 1 {
-                                format!("Chuyển {n} mục vào Thùng rác")
-                            } else {
-                                "Chuyển vào Thùng rác".into()
-                            })
-                            .icon(icons::trash())
-                            .on_click(move |_, window, cx| {
-                                confirm_trash(
-                                    this.clone(),
-                                    parent_at.clone(),
-                                    targets.clone(),
-                                    window,
-                                    cx,
-                                )
-                            }),
-                        )
+                        .when(blocked, |menu| {
+                            menu.item(
+                                PopupMenuItem::new("Được bảo vệ: chứa dữ liệu trình duyệt")
+                                    .icon(icons::lock())
+                                    .disabled(true),
+                            )
+                        })
+                        .when(!blocked, |menu| {
+                            menu.item(
+                                PopupMenuItem::new(if n > 1 {
+                                    format!("Chuyển {n} mục vào Thùng rác")
+                                } else {
+                                    "Chuyển vào Thùng rác".into()
+                                })
+                                .icon(icons::trash())
+                                .on_click(move |_, window, cx| {
+                                    confirm_trash(
+                                        this.clone(),
+                                        parent_at.clone(),
+                                        targets.clone(),
+                                        window,
+                                        cx,
+                                    )
+                                }),
+                            )
+                        })
                     })
                     .into_any_element(),
                 )
@@ -877,6 +981,10 @@ impl Render for DiskUsage {
             .when(
                 self.scanning.is_none() && self.view == View::Changes,
                 |el| el.child(div().flex_1().min_h_0().child(self.render_changes(cx))),
+            )
+            .when(
+                self.scanning.is_none() && self.view == View::Cleanup,
+                |el| el.child(div().flex_1().min_h_0().child(self.render_cleanup(cx))),
             )
             .when(self.scanning.is_none() && self.view == View::Browse, |el| {
                 el.child(
@@ -1011,6 +1119,42 @@ fn disk_gauge(disk: diskusage_core::volume::VolumeUsage, theme: &Theme) -> impl 
                         .child(format!("{}%", (frac * 100.).round() as u32)),
                 ),
         )
+}
+
+fn trash_context() -> trash::TrashContext {
+    let mut ctx = trash::TrashContext::default();
+    use trash::macos::{DeleteMethod, TrashContextExtMacos as _};
+    // Finder's AppleScript route would ask for Automation access.
+    ctx.set_delete_method(DeleteMethod::NsFileManager);
+    ctx
+}
+
+/// Child indices leading to the node at `names`, if all of it exists.
+fn index_path<'a>(tree: &Node, names: impl Iterator<Item = &'a str>) -> Option<Vec<u32>> {
+    let mut at = Vec::new();
+    let mut node = tree;
+    for name in names {
+        let i = node.children.iter().position(|c| c.name == name)?;
+        at.push(i as u32);
+        node = &node.children[i];
+    }
+    Some(at)
+}
+
+/// Child indices along `names`, as far as the tree still has them.
+fn index_path_prefix<'a>(tree: &Node, names: impl Iterator<Item = &'a str>) -> Vec<u32> {
+    let mut at = Vec::new();
+    let mut node = tree;
+    for name in names {
+        match node.children.iter().position(|c| c.name == name) {
+            Some(i) => {
+                at.push(i as u32);
+                node = &node.children[i];
+            }
+            None => break,
+        }
+    }
+    at
 }
 
 /// A row a context-menu action applies to.
