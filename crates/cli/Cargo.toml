@@ -1,0 +1,13 @@
+[package]
+name = "diskusage-cli"
+edition.workspace = true
+version.workspace = true
+
+[[bin]]
+name = "diskusage"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+diskusage-core.workspace = true

@@ -1,0 +1,46 @@
+#!/bin/sh
+# Build "Disk Usage.app" (GUI + the CLI used for scheduled scans) into ./dist.
+set -eu
+cd "$(dirname "$0")/.."
+cargo build --release -p diskusage-app -p diskusage-cli
+APP="dist/Disk Usage.app"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS"
+cp target/release/disk-usage-app "$APP/Contents/MacOS/disk-usage-app"
+cp target/release/diskusage "$APP/Contents/MacOS/diskusage"
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Disk Usage</string>
+  <key>CFBundleDisplayName</key><string>Disk Usage</string>
+  <key>CFBundleIdentifier</key><string>local.diskusage.app</string>
+  <key>CFBundleExecutable</key><string>disk-usage-app</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+# Sign with a stable identity so macOS keeps the Full Disk Access grant across
+# rebuilds. An ad-hoc signature ("-") changes with every build, which makes
+# macOS forget the grant. Override with DISKUSAGE_SIGN_IDENTITY="<name or hash>".
+IDENTITY="${DISKUSAGE_SIGN_IDENTITY:-}"
+if [ -z "$IDENTITY" ]; then
+  IDENTITY=$(security find-identity -v -p codesigning \
+    | awk '/"Apple Development:/ { print $2; exit }')
+fi
+if [ -z "$IDENTITY" ]; then
+  echo "warning: no Apple Development identity found; using ad-hoc signing." >&2
+  echo "         Full Disk Access will have to be granted again after each build." >&2
+  IDENTITY="-"
+fi
+# The CLI run by launchd gets its own identifier so its grant is stable too.
+codesign --force --timestamp=none --sign "$IDENTITY" \
+  --identifier local.diskusage.cli "$APP/Contents/MacOS/diskusage"
+codesign --force --timestamp=none --sign "$IDENTITY" "$APP"
+codesign --verify --strict "$APP"
+echo "Built $APP (signed with $IDENTITY)"

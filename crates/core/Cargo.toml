@@ -1,0 +1,11 @@
+[package]
+name = "diskusage-core"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+rayon.workspace = true
+chrono.workspace = true
+rusqlite.workspace = true
+libc = "0.2"

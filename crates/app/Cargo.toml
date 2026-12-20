@@ -1,0 +1,14 @@
+[package]
+name = "diskusage-app"
+edition.workspace = true
+version.workspace = true
+
+[[bin]]
+name = "disk-usage-app"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+gpui-kit.workspace = true
+diskusage-core.workspace = true
+trash = "5.4.2"
