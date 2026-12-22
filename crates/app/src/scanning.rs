@@ -1,65 +1,121 @@
-//! Full-window scanning view: a progress ring and a ticker of finished folders
-//! that slide up as new ones arrive.
+//! Scanning screen: a progress ring, and folders sliding up from behind the
+//! bottom bar as they are finished.
 
 use std::collections::VecDeque;
 use std::f32::consts::TAU;
 use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use diskusage_core::{NodeKind, Progress, format_bytes};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use diskusage_core::{Progress, format_bytes};
 use gpui_kit::component::plot::shape::{Arc as ArcShape, ArcData};
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::v_flex;
 use gpui_kit::*;
 
-use crate::{DiskUsage, icons};
+use crate::ui::{self, Palette, Tint};
+use crate::{DiskUsage, TITLE_BAR_HEIGHT};
 
-const RING: f32 = 200.;
+const RING: f32 = 156.;
 const RING_WIDTH: f32 = 12.;
-const TICKER_ROWS: usize = 5;
-const TICKER_ROW_HEIGHT: f32 = 30.;
+
+/// How much of each folder on the belt shows above the next one.
+const BELT_STEP: f32 = 44.;
+/// Time a folder takes to move up one step.
+const BELT_PERIOD: f32 = 0.76;
+const FOLD_HEIGHT: f32 = 150.;
+/// Enough to fill the belt of a tall window.
+const BELT_LENGTH: usize = 20;
+const BELT_TINTS: [Tint; 4] = [Tint::Blue, Tint::Violet, Tint::Green, Tint::Gray];
+
+/// Folders moving up at a steady pace. A new one enters at the bottom each
+/// time the belt has moved a full step; with nothing new it stands still.
+struct Belt {
+    /// Name and running number, oldest (topmost) first.
+    items: VecDeque<(String, usize)>,
+    /// How far the newest has come in, 0..=1 steps.
+    offset: f32,
+    count: usize,
+}
+
+impl Belt {
+    fn new() -> Self {
+        Self {
+            items: VecDeque::new(),
+            offset: 1.,
+            count: 0,
+        }
+    }
+
+    /// Move on by `dt` seconds. `next` gives the name of a newly finished
+    /// folder, if there is one. Returns whether the belt is moving.
+    fn advance(&mut self, dt: f32, next: impl FnOnce() -> Option<String>) -> bool {
+        self.offset += dt / BELT_PERIOD;
+        if self.offset < 1. {
+            return true;
+        }
+        let Some(name) = next() else {
+            self.offset = 1.;
+            return false;
+        };
+        self.offset = (self.offset - 1.).min(0.5);
+        self.items.push_back((name, self.count));
+        self.count += 1;
+        if self.items.len() > BELT_LENGTH {
+            self.items.pop_front();
+        }
+        true
+    }
+}
 
 pub struct ScanState {
     pub progress: Arc<Progress>,
     /// Size of the previous scan of this root (or the used disk space when
     /// there is none); the percentage is measured against it.
     pub expected_bytes: u64,
-    pub started: Instant,
-    /// Shown folder names, oldest first; the newest is at the bottom.
-    pub ticker: VecDeque<String>,
-    /// Bumped on every new ticker entry, to restart the slide animation.
-    pub ticker_seq: u64,
+    started: Instant,
+    belt: Belt,
+    last_frame: Instant,
     last_seen: u64,
 }
 
 impl ScanState {
     pub fn new(progress: Arc<Progress>, expected_bytes: u64) -> Self {
+        let now = Instant::now();
         Self {
             progress,
             expected_bytes,
-            started: Instant::now(),
-            ticker: VecDeque::new(),
-            ticker_seq: 0,
+            started: now,
+            belt: Belt::new(),
+            last_frame: now,
             last_seen: 0,
         }
     }
 
-    /// Take the latest finished folder, if it changed since the last poll.
-    /// Called a few times per second, so the ticker moves at a readable
-    /// pace instead of showing every one of thousands of folders.
-    pub fn poll(&mut self) {
-        if let Some((seq, name)) = self.progress.last_done()
-            && seq != self.last_seen
-        {
-            self.last_seen = seq;
-            self.ticker.push_back(name);
-            // One extra row stays to slide out at the top.
-            while self.ticker.len() > TICKER_ROWS + 1 {
-                self.ticker.pop_front();
+    /// Move the belt to the current time; whether it needs another frame.
+    fn advance_belt(&mut self, reduce_motion: bool) -> bool {
+        let now = Instant::now();
+        // After a pause, start from where it stopped instead of jumping.
+        let dt = (now - self.last_frame).as_secs_f32().min(0.1);
+        let (progress, last_seen) = (&self.progress, &mut self.last_seen);
+        let next = || {
+            let (seq, path) = progress.last_done()?;
+            if seq == *last_seen {
+                return None;
             }
-            self.ticker_seq += 1;
+            *last_seen = seq;
+            Some(path.rsplit('/').next().unwrap_or(&path).to_string())
+        };
+        if reduce_motion {
+            // Whole steps, no faster than the moving belt.
+            if (now - self.last_frame).as_secs_f32() >= BELT_PERIOD {
+                self.last_frame = now;
+                self.belt.advance(BELT_PERIOD, next);
+                self.belt.offset = 1.;
+            }
+            return false;
         }
+        self.last_frame = now;
+        self.belt.advance(dt, next)
     }
 
     /// 0..=1. Capped below 1 until the scan really ends, since the estimate
@@ -72,9 +128,8 @@ impl ScanState {
     }
 }
 
-/// Thick progress ring drawn on a canvas.
 /// Progress ring filling its parent; `width` is the stroke thickness.
-pub(crate) fn ring(fraction: f32, width: f32, color: Hsla, track: Hsla) -> impl IntoElement {
+fn ring(fraction: f32, width: f32, color: Hsla, track: Hsla) -> impl IntoElement {
     canvas(
         |bounds, _, _| bounds,
         move |_, bounds: Bounds<Pixels>, window, _| {
@@ -90,6 +145,16 @@ pub(crate) fn ring(fraction: f32, width: f32, color: Hsla, track: Hsla) -> impl 
                     &bounds,
                     window,
                 );
+                // Round ends.
+                let mid = outer - width / 2.;
+                for turn in [0., fraction * TAU] {
+                    let r = px(width / 2.);
+                    let end = bounds.center() + point(px(turn.sin() * mid), px(-turn.cos() * mid));
+                    window.paint_quad(
+                        fill(Bounds::new(end - point(r, r), size(r * 2., r * 2.)), color)
+                            .corner_radii(r),
+                    );
+                }
             }
         },
     )
@@ -97,116 +162,167 @@ pub(crate) fn ring(fraction: f32, width: f32, color: Hsla, track: Hsla) -> impl 
     .size_full()
 }
 
+/// "1234567" as "1.234.567".
+fn group_digits(n: u64) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push('.');
+        }
+        out.push(c);
+    }
+    out
+}
+
 impl DiskUsage {
-    pub(crate) fn render_scanning(&self, cx: &mut Context<Self>) -> AnyElement {
-        let theme = cx.theme().clone();
-        let Some(scan) = &self.scanning else {
+    pub(crate) fn render_scanning(
+        &mut self,
+        p: &Palette,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let p = *p;
+        let reduce_motion = cx.reduce_motion();
+        let Some(scan) = &mut self.scanning else {
             return div().into_any_element();
         };
-        let p = &scan.progress;
+        if scan.advance_belt(reduce_motion) {
+            window.request_animation_frame();
+        }
         let fraction = scan.fraction();
         let elapsed = scan.started.elapsed().as_secs();
+        let progress = &scan.progress;
 
-        let center = v_flex()
-            .size_full()
+        let figures = v_flex()
+            .absolute()
+            .inset_0()
             .items_center()
             .justify_center()
             .child(
                 div()
-                    .text_3xl()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_size(px(34.))
+                    .line_height(px(39.))
+                    .font_weight(FontWeight::BOLD)
                     .child(format!("{}%", (fraction * 100.).round() as u32)),
             )
             .child(
                 div()
-                    .text_xs()
-                    .text_color(theme.muted_foreground)
-                    .child(format_bytes(p.bytes.load(Relaxed))),
+                    .text_size(px(12.))
+                    .text_color(p.muted)
+                    .child(format_bytes(progress.bytes.load(Relaxed))),
             );
 
-        let row_count = scan.ticker.len();
-        let rows = scan.ticker.iter().enumerate().map(|(i, name)| {
-            // Newest (bottom) row is solid; older rows fade towards the top.
-            let age = row_count - 1 - i;
-            let opacity = (1.0 - age as f32 * 0.22).max(0.08);
-            let newest = age == 0;
-            h_flex()
-                .h(px(TICKER_ROW_HEIGHT))
-                .gap_2()
-                .justify_center()
-                .opacity(opacity)
-                .text_sm()
-                .child(icons::for_kind(NodeKind::Dir, px(16.)))
+        let newest = scan.belt.items.len();
+        let offset = scan.belt.offset;
+        let folds = scan.belt.items.iter().enumerate().map(|(i, (name, n))| {
+            // Steps moved up since coming in at the bottom edge.
+            let up = (newest - 1 - i) as f32 + offset;
+            let inset = 14. + (up - 1.).max(0.) * 9.;
+            div()
+                .absolute()
+                .left(px(inset))
+                .right(px(inset))
+                .h(px(FOLD_HEIGHT))
+                .bottom(px(up * BELT_STEP - FOLD_HEIGHT))
+                .child(ui::fold(BELT_TINTS[n % BELT_TINTS.len()], 210., &p))
                 .child(
                     div()
-                        .max_w(px(460.))
+                        .absolute()
+                        .left(px(18.))
+                        .right(px(18.))
+                        .top(px(10.))
                         .truncate()
-                        .text_color(if newest {
-                            theme.foreground
-                        } else {
-                            theme.muted_foreground
-                        })
-                        .child(format!("{}/{name}", self.root_label())),
+                        .font_weight(FontWeight::MEDIUM)
+                        .child(name.clone()),
                 )
         });
-        // Each new entry restarts this animation: the stack starts one row
-        // lower and slides up, pushing the oldest row out of the clip.
-        let ticker = div()
-            .h(px(TICKER_ROW_HEIGHT * TICKER_ROWS as f32))
-            .w(px(520.))
-            .overflow_hidden()
-            .child(
-                v_flex()
-                    .absolute()
-                    .bottom_0()
-                    .left_0()
-                    .right_0()
-                    .children(rows)
-                    .with_animation(
-                        ElementId::NamedInteger("ticker".into(), scan.ticker_seq),
-                        Animation::new(Duration::from_millis(260)).with_easing(ease_out_quint()),
-                        |el, delta| el.bottom(px(-TICKER_ROW_HEIGHT * (1.0 - delta))),
-                    ),
-            )
-            .relative();
 
+        // The belt fades into the window's background at the top.
+        let height = window.viewport_size().height.as_f32();
+        let belt_top = TITLE_BAR_HEIGHT + RING + 48.;
+        let start = ui::WINDOW_GRADIENT_START;
+        let shade = ui::mix(
+            p.win_top,
+            p.win_bottom,
+            (belt_top / height.max(1.) - start) / (1. - start),
+        );
         v_flex()
             .size_full()
             .items_center()
-            .justify_center()
-            .gap_6()
             .child(
                 div()
                     .relative()
+                    .flex_none()
                     .size(px(RING))
-                    .child(ring(
-                        fraction,
-                        RING_WIDTH,
-                        theme.primary,
-                        theme.primary.opacity(0.12),
-                    ))
-                    .child(center),
+                    .mt(px(4.))
+                    .mb(px(12.))
+                    .child(ring(fraction, RING_WIDTH, p.accent, p.free))
+                    .child(figures),
             )
+            .child(div().flex_none().text_color(p.muted).child(format!(
+                "{} tệp · {} thư mục · {}:{:02}",
+                group_digits(progress.files.load(Relaxed)),
+                group_digits(progress.dirs.load(Relaxed)),
+                elapsed / 60,
+                elapsed % 60
+            )))
             .child(
                 div()
-                    .text_sm()
-                    .text_color(theme.muted_foreground)
-                    .child(format!(
-                        "Đã quét {} tệp · {} thư mục · {}:{:02}",
-                        p.files.load(Relaxed),
-                        p.dirs.load(Relaxed),
-                        elapsed / 60,
-                        elapsed % 60
-                    )),
-            )
-            .child(ticker)
-            .child(
-                Button::new("cancel-scan")
-                    .small()
-                    .ghost()
-                    .label("Dừng quét")
-                    .on_click(cx.listener(|this, _, _, cx| this.cancel_scan(cx))),
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .mt(px(14.))
+                    .overflow_hidden()
+                    .children(folds)
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .left_0()
+                            .right_0()
+                            .h(relative(0.58))
+                            .bg(linear_gradient(
+                                180.,
+                                linear_color_stop(shade, 0.),
+                                linear_color_stop(shade.opacity(0.), 1.),
+                            )),
+                    ),
             )
             .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BELT_LENGTH, BELT_PERIOD, Belt, group_digits};
+
+    #[test]
+    fn belt_moves_in_steps_and_waits_for_names() {
+        let mut belt = Belt::new();
+        // Nothing finished yet.
+        assert!(!belt.advance(0.1, || None));
+        assert!(belt.items.is_empty());
+        // The first folder starts at the bottom edge and moves in.
+        assert!(belt.advance(0., || Some("a".into())));
+        assert_eq!(belt.offset, 0.);
+        assert!(belt.advance(BELT_PERIOD / 2., || panic!("still coming in")));
+        assert!((belt.offset - 0.5).abs() < 1e-4);
+        // It stops once it is in and nothing follows.
+        assert!(!belt.advance(BELT_PERIOD, || None));
+        assert_eq!((belt.items.len(), belt.offset), (1, 1.));
+        for i in 0..BELT_LENGTH + 5 {
+            belt.advance(BELT_PERIOD, || Some(i.to_string()));
+            belt.advance(BELT_PERIOD, || None);
+        }
+        assert_eq!(belt.items.len(), BELT_LENGTH);
+    }
+
+    #[test]
+    fn digits_are_grouped() {
+        assert_eq!(group_digits(0), "0");
+        assert_eq!(group_digits(999), "999");
+        assert_eq!(group_digits(1_234_567), "1.234.567");
     }
 }

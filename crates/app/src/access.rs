@@ -1,15 +1,15 @@
-//! Banner that walks the user through granting Full Disk Access once, so
+//! Screen that walks the user through granting Full Disk Access once, so
 //! macOS stops asking for permission on every scan.
 
 use std::path::PathBuf;
 
 use diskusage_core::permission;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::{DiskUsage, icons, reveal_in_finder};
+use crate::ui::{self, Emblem, Palette, Pill};
+use crate::{DiskUsage, Slide, reveal_in_finder};
 
 pub(crate) struct AccessState {
     pub granted: bool,
@@ -28,7 +28,7 @@ impl AccessState {
         }
     }
 
-    pub fn needs_banner(&self) -> bool {
+    pub fn needs_screen(&self) -> bool {
         !self.granted && !self.dismissed
     }
 }
@@ -47,101 +47,66 @@ impl DiskUsage {
         let granted = permission::has_full_disk_access();
         if granted != self.access.granted {
             self.access.granted = granted;
-            cx.notify();
+            self.go(Slide::Fade, cx);
         }
     }
 
-    pub(crate) fn render_access_banner(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.theme();
+    fn dismiss_access(&mut self, cx: &mut Context<Self>) {
+        self.access.dismissed = true;
+        self.go(Slide::Fade, cx);
+    }
+
+    pub(crate) fn render_access(&self, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
         let opened = self.access.opened_settings;
         let (title, text) = if opened {
             (
-                "Bật công tắc “Disk Usage” trong Cài đặt hệ thống",
-                "Không thấy trong danh sách? Bấm “Hiện app trong Finder” rồi kéo Disk Usage vào đó. \
-                 Bật xong mà thông báo này vẫn còn thì bấm “Mở lại app”.",
+                "Bật “Disk Usage” trong Cài đặt hệ thống",
+                "Không thấy trong danh sách? Hiện app trong Finder rồi kéo vào đó. \
+                 Bật xong mà vẫn thấy màn hình này thì mở lại app.",
             )
         } else {
             (
                 "Cấp quyền một lần để macOS không hỏi lại",
-                "Thiếu quyền Truy cập toàn bộ ổ đĩa (Full Disk Access), macOS sẽ hỏi lại ở mỗi lần \
-                 quét, kể cả khi tự quét, và lần quét có thể bị treo đến khi bạn trả lời.",
+                "Thiếu quyền Truy cập toàn bộ ổ đĩa, macOS sẽ hỏi lại ở mỗi lần quét, \
+                 và lần quét có thể bị treo đến khi bạn trả lời.",
             )
         };
-        h_flex()
-            .px_5()
-            .py_3()
-            .gap_4()
-            .border_b_1()
-            .border_color(theme.border)
-            .bg(theme.warning.opacity(0.1))
-            .child(
-                div()
-                    .flex_none()
-                    .child(icons::lock().size(px(18.)).text_color(theme.warning)),
-            )
-            .child(
-                v_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .gap_0p5()
-                    .child(
-                        div()
-                            .text_sm()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(title),
-                    )
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(theme.muted_foreground)
-                            .child(text),
-                    ),
-            )
+        let later = || {
+            ui::pill("access-later", "Để sau", Pill::Text, p)
+                .on_click(cx.listener(|this, _, _, cx| this.dismiss_access(cx)))
+        };
+        let open = ui::pill("access-open", "Mở Cài đặt", Pill::Main, p).on_click(cx.listener(
+            |this, _, _, cx| {
+                cx.open_url(permission::SETTINGS_URL);
+                if !this.access.opened_settings {
+                    this.access.opened_settings = true;
+                    this.go(Slide::Push, cx);
+                }
+            },
+        ));
+        ui::message(Emblem::Lock, title, text, p)
             .child(
                 h_flex()
-                    .flex_none()
-                    .gap_2()
-                    .when(!opened, |el| {
-                        el.child(
-                            Button::new("access-later")
-                                .small()
-                                .ghost()
-                                .label("Để sau")
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.access.dismissed = true;
-                                    cx.notify();
-                                })),
-                        )
-                    })
+                    .mt(px(20.))
+                    .gap(px(8.))
+                    .flex_wrap()
+                    .justify_center()
+                    .when(!opened, |el| el.child(later()))
                     .when_some(bundle_path().filter(|_| opened), |el, app| {
                         el.child(
-                            Button::new("access-reveal")
-                                .small()
-                                .outline()
-                                .label("Hiện app trong Finder")
+                            ui::pill("access-reveal", "Hiện app trong Finder", Pill::Raised, p)
                                 .on_click(move |_, _, _| {
                                     reveal_in_finder(std::slice::from_ref(&app))
                                 }),
                         )
                         .child(
-                            Button::new("access-restart")
-                                .small()
-                                .outline()
-                                .label("Mở lại app")
+                            ui::pill("access-restart", "Mở lại app", Pill::Raised, p)
                                 .on_click(|_, _, cx| cx.restart()),
                         )
                     })
-                    .child(
-                        Button::new("access-open")
-                            .small()
-                            .primary()
-                            .label("Mở Cài đặt")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                cx.open_url(permission::SETTINGS_URL);
-                                this.access.opened_settings = true;
-                                cx.notify();
-                            })),
-                    ),
+                    .child(open),
             )
+            .when(opened, |el| el.child(later().mt(px(8.))))
+            .into_any_element()
     }
 }

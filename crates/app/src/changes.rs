@@ -1,31 +1,35 @@
-//! "Thay đổi" tab: which folders grew since an earlier scan, and size charts.
+//! "Thay đổi" tab: how the total moved since an earlier scan, and which
+//! folders grew or shrank most.
 
 use diskusage_core::history::{before_is_estimate, culprits};
 use diskusage_core::{
-    Baseline, DirDelta, HistoryPoint, SnapshotInfo, Store, format_bytes, format_delta, format_time,
+    Baseline, DirDelta, SnapshotInfo, Store, format_bytes, format_delta, format_time,
     format_time_short,
 };
-use gpui_kit::component::chart::AreaChart;
 use gpui_kit::component::scroll::ScrollableElement as _;
-use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::tooltip::Tooltip;
-use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::{DiskUsage, View};
+use crate::ui::{self, Palette};
+use crate::{DiskUsage, Slide, icons};
 
 pub const BASELINES: [(Baseline, &str); 4] = [
-    (Baseline::Previous, "Lần quét trước"),
+    (Baseline::Previous, "Lần trước"),
     (Baseline::HoursAgo(24), "24 giờ"),
     (Baseline::HoursAgo(24 * 7), "7 ngày"),
     (Baseline::HoursAgo(24 * 30), "30 ngày"),
 ];
 
 const LIST_LIMIT: usize = 25;
-/// Bars per chart; more would make the labels unreadable.
-const BAR_LIMIT: usize = 10;
-const BAR_MAX_HEIGHT: f32 = 150.;
+
+const PLOT_HEIGHT: f32 = 176.;
+/// Space around the curve, for the labels on the left and below.
+const PLOT_LEFT: f32 = 54.;
+const PLOT_RIGHT: f32 = 8.;
+const PLOT_TOP: f32 = 10.;
+const PLOT_BOTTOM: f32 = 22.;
 
 pub struct Changes {
     pub latest: SnapshotInfo,
@@ -62,307 +66,540 @@ pub fn load(root: &str, baseline: Baseline) -> anyhow::Result<Option<Changes>> {
     }))
 }
 
-/// Area chart of sizes over time. `axis` adds time labels (for the big chart).
-pub fn size_chart(id: &'static str, points: Vec<HistoryPoint>, axis: bool, cx: &App) -> AnyElement {
-    let accent = cx.theme().primary;
-    // Zoom the y axis onto the data: disk usage moves a few percent at a
-    // time, which is invisible on an axis starting at 0.
-    let gb = |p: &HistoryPoint| p.bytes as f64 / 1e9;
-    let min = points.iter().map(gb).fold(f64::INFINITY, f64::min);
-    let max = points.iter().map(gb).fold(0.0, f64::max);
-    let pad = ((max - min) * 0.15).max(max * 0.005).max(0.01);
-    let label_count = points.len().min(6);
-    AreaChart::new(points)
-        .id(id)
-        .x(|p: &HistoryPoint| format_time_short(p.started_at))
-        .y(gb)
-        .stroke(accent)
-        .fill(accent.opacity(0.15))
-        .linear()
-        .y_domain((min - pad).max(0.0), max + pad)
-        .x_axis(axis)
-        .x_tick_count(label_count)
-        .y_axis(axis)
-        .y_tick_count(4)
-        .y_tick_format(|v: f64| format!("{v:.1} GB"))
-        .grid(axis)
-        .tooltip_title(|p: &HistoryPoint| format_time(p.started_at).into())
-        .tooltip_value(|p: &HistoryPoint, _, _| format_bytes(p.bytes).into())
-        .into_any_element()
+/// Round axis limits and step (in GB) around `min..=max`. The axis does not
+/// start at 0: disk usage moves a few percent at a time.
+fn axis(min: f64, max: f64) -> (f64, f64, f64) {
+    let raw = (max - min).max(max * 0.01).max(0.03) / 3.;
+    let magnitude = 10f64.powf(raw.log10().floor());
+    let step = [1., 2., 5., 10.]
+        .into_iter()
+        .map(|m| m * magnitude)
+        .find(|s| *s >= raw * 0.999)
+        .unwrap_or(10. * magnitude);
+    let low = ((min / step).floor() * step).max(0.);
+    let mut high = (max / step).ceil() * step;
+    if high - low < step {
+        high = low + step;
+    }
+    (low, high, step)
+}
+
+/// Maps snapshots to positions in the plot.
+#[derive(Clone, Copy)]
+struct Scale {
+    start: i64,
+    end: i64,
+    low: f64,
+    high: f64,
+}
+
+impl Scale {
+    fn y(&self, gb: f64) -> f32 {
+        let t = ((self.high - gb) / (self.high - self.low)) as f32;
+        PLOT_TOP + t * (PLOT_HEIGHT - PLOT_TOP - PLOT_BOTTOM)
+    }
+
+    fn x(&self, at: i64, width: f32) -> f32 {
+        let t = (at - self.start) as f32 / (self.end - self.start).max(1) as f32;
+        PLOT_LEFT + t * (width - PLOT_LEFT - PLOT_RIGHT)
+    }
+}
+
+fn dot(window: &mut Window, center: Point<Pixels>, color: Hsla, ring: Hsla) {
+    for (radius, color) in [(6., ring), (4., color)] {
+        let r = px(radius);
+        let bounds = Bounds::new(center - point(r, r), size(r * 2., r * 2.));
+        window.paint_quad(fill(bounds, color).corner_radii(r));
+    }
 }
 
 impl DiskUsage {
-    pub(crate) fn render_changes(&self, cx: &mut Context<Self>) -> AnyElement {
-        let theme = cx.theme().clone();
-        let selected = BASELINES
-            .iter()
-            .position(|(b, _)| *b == self.baseline)
-            .unwrap_or(0);
-        let baseline_bar = TabBar::new("baseline")
-            .segmented()
-            .selected_index(selected)
-            .children(BASELINES.iter().map(|(_, label)| Tab::new().label(*label)))
-            .on_click(cx.listener(|this, ix: &usize, _, cx| {
-                this.baseline = BASELINES[*ix].0;
-                this.refresh_changes();
-                cx.notify();
-            }));
-
+    pub(crate) fn render_changes(&self, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
         let Some(changes) = &self.changes else {
-            return empty_state("Chưa có lần quét nào — bấm Quét ngay", &theme);
+            return none("Chưa có lần quét nào", p).into_any_element();
         };
+        match self.delta_list {
+            Some(growing) => self.render_delta_list(changes, growing, p, cx),
+            None => self.render_overview(changes, p, cx),
+        }
+    }
 
-        let summary = match &changes.base {
-            Some(base) => {
-                let delta = changes.latest.total_bytes as i64 - base.total_bytes as i64;
-                h_flex()
-                    .gap_2()
-                    .items_baseline()
-                    .child(
-                        div()
-                            .text_xl()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(delta_color(delta, &theme))
-                            .child(format_delta(delta)),
-                    )
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(theme.muted_foreground)
-                            .child(format!(
-                                "từ {} ({}) đến {} ({})",
-                                format_time(base.started_at),
-                                format_bytes(base.total_bytes),
-                                format_time(changes.latest.started_at),
-                                format_bytes(changes.latest.total_bytes),
-                            )),
-                    )
-            }
-            None => h_flex().child(div().text_sm().text_color(theme.muted_foreground).child(
-                "Cần ít nhất 2 lần quét để so sánh. Lịch quét tự động sẽ thêm dữ liệu mỗi ngày.",
-            )),
+    fn render_overview(
+        &self,
+        changes: &Changes,
+        p: &Palette,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let baselines = BASELINES.map(|(b, label)| (label, b == self.baseline));
+        let picker = ui::segments("baseline", &baselines, p, cx, |this, ix, cx| {
+            this.baseline = BASELINES[ix].0;
+            this.refresh_changes();
+            cx.notify();
+        });
+        let latest = &changes.latest;
+        let headline = v_flex().mt(px(20.)).items_center().text_center();
+        let headline = match &changes.base {
+            Some(base) => headline
+                .child(
+                    div()
+                        .text_size(px(36.))
+                        .line_height(px(40.))
+                        .font_weight(FontWeight::BOLD)
+                        .child(format_delta(
+                            latest.total_bytes as i64 - base.total_bytes as i64,
+                        )),
+                )
+                .child(div().text_color(p.muted).child(format!(
+                    "{} lúc {} → {}",
+                    format_bytes(base.total_bytes),
+                    format_time_short(base.started_at),
+                    format_bytes(latest.total_bytes),
+                ))),
+            None => headline
+                .child(
+                    div()
+                        .text_size(px(36.))
+                        .line_height(px(40.))
+                        .font_weight(FontWeight::BOLD)
+                        .child(format_bytes(latest.total_bytes)),
+                )
+                .child(
+                    div()
+                        .text_color(p.muted)
+                        .child("Cần ít nhất 2 lần quét để so sánh"),
+                ),
         };
-
-        let total_points: Vec<HistoryPoint> = changes
-            .all
-            .iter()
-            .map(|s| HistoryPoint {
-                snapshot_id: s.id,
-                started_at: s.started_at,
-                bytes: s.total_bytes,
-            })
-            .collect();
-        let chart = card(&theme)
-            .child(section_title("Tổng dung lượng theo thời gian", &theme))
-            .child(if total_points.len() >= 2 {
-                div()
-                    .h(px(180.))
-                    .child(size_chart("total-chart", total_points, true, cx))
-                    .into_any_element()
-            } else {
-                div()
-                    .h(px(60.))
-                    .text_sm()
-                    .text_color(theme.muted_foreground)
-                    .child("Biểu đồ hiện khi có từ 2 lần quét trở lên.")
-                    .into_any_element()
-            });
-
-        let root_label = self.root_label();
-        let lists = h_flex()
-            .gap_4()
-            .items_start()
-            .child(self.delta_bars("grow", "Tăng nhiều nhất", &changes.grow, &root_label, cx))
-            .child(self.delta_bars(
-                "shrink",
-                "Giảm nhiều nhất",
-                &changes.shrink,
-                &root_label,
-                cx,
-            ));
-
-        div()
-            .relative()
+        v_flex()
             .size_full()
-            .child(
-                v_flex()
-                    .id("changes")
-                    .size_full()
-                    .overflow_y_scroll()
-                    .track_scroll(&self.changes_scroll)
-                    .px_5()
-                    .py_4()
-                    .gap_4()
-                    .child(h_flex().gap_4().child(baseline_bar).child(summary))
-                    .child(chart)
-                    .when(changes.base.is_some(), |el| el.child(lists)),
-            )
-            .vertical_scrollbar(&self.changes_scroll)
+            .px(px(22.))
+            .pt(px(2.))
+            .child(picker)
+            .child(headline)
+            .when(changes.all.len() >= 2, |el| {
+                el.child(self.render_plot(changes, p, cx))
+            })
+            .when(changes.base.is_some(), |el| {
+                el.child(
+                    h_flex()
+                        .mt_auto()
+                        .pb(px(16.))
+                        .gap(px(12.))
+                        .child(delta_tile(true, &changes.grow, p, cx))
+                        .child(delta_tile(false, &changes.shrink, p, cx)),
+                )
+            })
             .into_any_element()
     }
 
-    /// Column chart of the folders that changed most: bar height is the size
-    /// change, the label under each bar opens that folder in the browser.
-    fn delta_bars(
-        &self,
-        id: &'static str,
-        title: &str,
-        items: &[DirDelta],
-        root_label: &str,
-        cx: &mut Context<Self>,
-    ) -> Div {
-        let theme = cx.theme().clone();
-        let card = card(&theme)
-            .flex_1()
-            .min_w_0()
-            .child(section_title(title, &theme));
-        if items.is_empty() {
-            return card.child(
+    /// Total size over time, with time to scale; the two snapshots being
+    /// compared are marked.
+    fn render_plot(&self, changes: &Changes, p: &Palette, cx: &mut Context<Self>) -> Div {
+        let p = *p;
+        let gb = |s: &SnapshotInfo| s.total_bytes as f64 / 1e9;
+        let points: Vec<(i64, f64)> = changes.all.iter().map(|s| (s.started_at, gb(s))).collect();
+        let min = points.iter().map(|q| q.1).fold(f64::INFINITY, f64::min);
+        let max = points.iter().map(|q| q.1).fold(0., f64::max);
+        let (low, high, step) = axis(min, max);
+        let scale = Scale {
+            start: points[0].0,
+            end: points[points.len() - 1].0,
+            low,
+            high,
+        };
+        let decimals = if step >= 1. {
+            0
+        } else if step >= 0.1 {
+            1
+        } else {
+            2
+        };
+        let ticks: Vec<f64> = (0..=((high - low) / step).round() as usize)
+            .map(|i| low + i as f64 * step)
+            .collect();
+        let label = || {
+            div()
+                .absolute()
+                .text_size(px(11.))
+                .line_height(px(14.))
+                .text_color(p.muted)
+                .whitespace_nowrap()
+        };
+        let tick_labels = ticks.iter().map(|&v| {
+            label()
+                .left_0()
+                .w(px(PLOT_LEFT - 8.))
+                .text_right()
+                .top(px(scale.y(v) - 7.))
+                .child(format!("{v:.decimals$} GB"))
+        });
+
+        let marked: Vec<(i64, f64)> = changes
+            .base
+            .iter()
+            .chain([&changes.latest])
+            .map(|s| (s.started_at, gb(s)))
+            .collect();
+        let hover = self.chart_hover.and_then(|ix| changes.all.get(ix));
+        let hovered = hover.map(|s| (s.started_at, gb(s)));
+        let lines: Vec<f32> = ticks.iter().map(|&v| scale.y(v)).collect();
+        let bounds_cell = self.chart_bounds.clone();
+        let curve = canvas(
+            move |bounds, _, _| bounds_cell.set(bounds),
+            move |bounds, _, window, _| {
+                let width = bounds.size.width.as_f32();
+                let at = |(t, v): (i64, f64)| {
+                    bounds.origin + point(px(scale.x(t, width)), px(scale.y(v)))
+                };
+                for y in &lines {
+                    let line = Bounds::new(
+                        bounds.origin + point(px(PLOT_LEFT), px(*y)),
+                        size(px(width - PLOT_LEFT - PLOT_RIGHT), px(1.)),
+                    );
+                    window.paint_quad(fill(line, p.line));
+                }
+                let base = bounds.origin.y + px(PLOT_HEIGHT - PLOT_BOTTOM);
+                let mut area = PathBuilder::fill();
+                let mut line = PathBuilder::stroke(px(2.));
+                for (ix, q) in points.iter().enumerate() {
+                    let q = at(*q);
+                    if ix == 0 {
+                        area.move_to(point(q.x, base));
+                        line.move_to(q);
+                    } else {
+                        line.line_to(q);
+                    }
+                    area.line_to(q);
+                    if ix + 1 == points.len() {
+                        area.line_to(point(q.x, base));
+                        area.close();
+                    }
+                }
+                if let Ok(area) = area.build() {
+                    window.paint_path(area, p.accent.opacity(0.12));
+                }
+                if let Ok(line) = line.build() {
+                    window.paint_path(line, p.accent);
+                }
+                for q in &marked {
+                    dot(window, at(*q), p.accent, p.win_top);
+                }
+                if let Some(q) = hovered {
+                    let q = at(q);
+                    let top = bounds.origin.y + px(PLOT_TOP);
+                    let line = Bounds::new(point(q.x, top), size(px(1.), base - top));
+                    window.paint_quad(fill(line, p.faint));
+                    dot(window, q, p.accent, p.win_top);
+                }
+            },
+        )
+        .size_full();
+
+        let tip = hover.map(|s| {
+            // Drawn in the chart rather than at the pointer: it stays on the
+            // point it describes, and moves to the other half near an edge.
+            let width = self.chart_bounds.get().size.width.as_f32();
+            let x = scale.x(s.started_at, width);
+            let tip = v_flex()
+                .absolute()
+                .top_0()
+                .px(px(10.))
+                .py(px(6.))
+                .rounded(px(10.))
+                .bg(p.card)
+                .shadow(ui::pop_shadow(&p))
+                .text_size(px(12.))
+                .line_height(px(16.))
+                .whitespace_nowrap()
+                .child(
+                    div()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(format_bytes(s.total_bytes)),
+                )
+                .child(div().text_color(p.muted).child(format_time(s.started_at)));
+            if x > width / 2. {
+                tip.right(px(width - x + 12.))
+            } else {
+                tip.left(px(x + 12.))
+            }
+        });
+
+        let times: Vec<i64> = changes.all.iter().map(|s| s.started_at).collect();
+        div()
+            .flex_none()
+            .h(px(PLOT_HEIGHT))
+            .mt(px(14.))
+            .mb(px(12.))
+            .child(
                 div()
-                    .py_2()
-                    .text_sm()
-                    .text_color(theme.muted_foreground)
-                    .child("Không có thay đổi đáng kể (≥ 10 MB)"),
-            );
-        }
-        let items = &items[..items.len().min(BAR_LIMIT)];
+                    .id("plot")
+                    .relative()
+                    .size_full()
+                    .on_mouse_move(cx.listener(move |this, e: &MouseMoveEvent, _, cx| {
+                        let bounds = this.chart_bounds.get();
+                        let x = (e.position.x - bounds.origin.x).as_f32();
+                        let width = bounds.size.width.as_f32();
+                        let nearest = (0..times.len()).min_by(|&a, &b| {
+                            let d = |ix: usize| (scale.x(times[ix], width) - x).abs();
+                            d(a).total_cmp(&d(b))
+                        });
+                        if this.chart_hover != nearest {
+                            this.chart_hover = nearest;
+                            cx.notify();
+                        }
+                    }))
+                    .on_hover(cx.listener(|this, inside: &bool, _, cx| {
+                        if !inside {
+                            this.chart_hover = None;
+                            cx.notify();
+                        }
+                    }))
+                    .child(curve)
+                    .children(tick_labels)
+                    .child(
+                        label()
+                            .left(px(PLOT_LEFT))
+                            .bottom_0()
+                            .child(format_time_short(scale.start)),
+                    )
+                    .child(
+                        label()
+                            .right(px(PLOT_RIGHT))
+                            .bottom_0()
+                            .child(format_time_short(scale.end)),
+                    )
+                    .children(tip),
+            )
+    }
+
+    fn open_delta_list(&mut self, growing: bool, cx: &mut Context<Self>) {
+        let slide = if self.delta_list.is_some() {
+            Slide::Fade
+        } else {
+            Slide::Push
+        };
+        self.delta_list = Some(growing);
+        self.delta_scroll = ScrollHandle::new();
+        self.go(slide, cx);
+    }
+
+    fn render_delta_list(
+        &self,
+        changes: &Changes,
+        growing: bool,
+        p: &Palette,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let p = *p;
+        let items = if growing {
+            &changes.grow
+        } else {
+            &changes.shrink
+        };
+        let picker = ui::segments(
+            "direction",
+            &[("Tăng nhiều nhất", growing), ("Giảm nhiều nhất", !growing)],
+            &p,
+            cx,
+            |this, ix, cx| this.open_delta_list(ix == 0, cx),
+        );
         let max = items
             .iter()
             .map(|d| d.delta().unsigned_abs())
             .max()
             .unwrap_or(1)
             .max(1);
-        let bars = items.iter().enumerate().map(|(ix, d)| {
+        let color = if growing { p.up } else { p.down };
+        let root = self.root_label();
+        let rows = items.iter().enumerate().map(|(ix, d)| {
             let delta = d.delta();
-            let color = delta_color(delta, &theme);
-            let height = (BAR_MAX_HEIGHT * delta.unsigned_abs() as f32 / max as f32).max(3.);
             let before = match d.before {
                 Some(b) => format_bytes(b),
                 None if before_is_estimate(d) => "< 50 MB".into(),
                 None => "—".into(),
             };
-            let after = d
-                .after
-                .map(format_bytes)
-                .unwrap_or_else(|| "< 50 MB".into());
+            let after = d.after.map_or("< 50 MB".into(), format_bytes);
+            let (parent, name) = split_path(&d.path, &root);
             let full = if d.path.is_empty() {
-                root_label.to_string()
+                root.clone()
             } else {
-                format!("{root_label}/{}", d.path)
+                format!("{root}/{}", d.path)
             };
-            let tip = format!("{full}\n{before} → {after} ({})", format_delta(delta));
+            let tip = format!("{full}\n{before} → {after}");
             let path = d.path.clone();
             v_flex()
-                .id((id, ix))
-                .group("bar")
-                .flex_1()
-                .min_w_0()
-                .h_full()
-                .justify_end()
-                .items_center()
-                .gap_1()
-                .px_1()
-                .pt_1()
-                .rounded_md()
+                .id(("delta", ix))
+                .flex_none()
+                .w_full()
+                .px(px(10.))
+                .pt(px(8.))
+                .pb(px(9.))
+                .gap(px(6.))
+                .rounded(px(12.))
                 .cursor_pointer()
-                .hover(|el| el.bg(theme.list_hover))
+                .hover(move |el| el.bg(p.hover))
+                .tab_index(0)
+                .border_1()
+                .border_color(transparent_black())
+                .focus_visible(move |el| el.border_color(p.accent))
                 .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
                 .on_click(cx.listener(move |this, _, _, cx| this.reveal_in_browser(&path, cx)))
                 .child(
-                    div()
-                        .text_xs()
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(color)
-                        .whitespace_nowrap()
-                        .child(format_delta(delta)),
+                    h_flex()
+                        .gap(px(14.))
+                        .child(
+                            h_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .child(div().min_w_0().truncate().text_color(p.muted).child(parent))
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .max_w(relative(0.75))
+                                        .truncate()
+                                        .child(name),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .flex_none()
+                                .text_color(p.muted)
+                                .child(format_delta(delta)),
+                        ),
                 )
                 .child(
                     div()
-                        .w_full()
-                        .max_w(px(44.))
-                        .h(px(height))
-                        .rounded_t_md()
-                        .bg(color.opacity(0.65))
-                        .group_hover("bar", |s| s.bg(color)),
-                )
-                .child(
-                    // One line; long names end in "…" (the tooltip has the full path).
-                    div()
-                        .w_full()
-                        .h(px(20.))
-                        .text_xs()
-                        .text_center()
-                        .truncate()
-                        .text_color(theme.foreground)
-                        .group_hover("bar", |s| s.text_color(theme.primary))
-                        .child(short_name(&d.path, root_label)),
+                        .h(px(7.))
+                        .min_w(px(3.))
+                        .w(relative(delta.unsigned_abs() as f32 / max as f32))
+                        .rounded_r(px(4.))
+                        .bg(color),
                 )
         });
-        card.child(
-            h_flex()
-                .h(px(BAR_MAX_HEIGHT + 54.))
-                .items_end()
-                .gap_1()
-                .border_b_1()
-                .border_color(theme.border)
-                .children(bars),
-        )
-    }
-
-    /// Jump to the browse tab with `rel_path` selected.
-    pub(crate) fn reveal_in_browser(&mut self, rel_path: &str, cx: &mut Context<Self>) {
-        self.view = View::Browse;
-        self.select_by_names(rel_path.split('/').filter(|s| !s.is_empty()), cx);
+        v_flex()
+            .size_full()
+            .child(div().px(px(22.)).pt(px(2.)).pb(px(10.)).child(picker))
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .child(
+                        v_flex()
+                            .id("deltas")
+                            .size_full()
+                            .overflow_y_scroll()
+                            .track_scroll(&self.delta_scroll)
+                            .px(px(12.))
+                            .pb(px(12.))
+                            .children(rows)
+                            .when(items.is_empty(), |el| {
+                                el.child(none("Không có thay đổi đáng kể (≥ 10 MB)", &p))
+                            }),
+                    )
+                    .vertical_scrollbar(&self.delta_scroll),
+            )
+            .into_any_element()
     }
 }
 
-/// Growth is what the user watches for, so it is the warning colour.
-fn delta_color(delta: i64, theme: &gpui_kit::component::theme::Theme) -> Hsla {
-    if delta > 0 {
-        theme.danger
-    } else if delta < 0 {
-        theme.success
+/// Summary of one direction: the folder that changed most. Opens the list.
+fn delta_tile(
+    growing: bool,
+    items: &[DirDelta],
+    p: &Palette,
+    cx: &mut Context<DiskUsage>,
+) -> impl IntoElement {
+    let p = *p;
+    let (id, title, color) = if growing {
+        ("grew", "Tăng nhiều nhất", p.up)
     } else {
-        theme.muted_foreground
-    }
-}
-
-fn card(theme: &gpui_kit::component::theme::Theme) -> Div {
+        ("shrank", "Giảm nhiều nhất", p.down)
+    };
+    let (delta, name) = match items.first() {
+        Some(d) => (format_delta(d.delta()), short_name(&d.path)),
+        None => ("0".into(), "Không đáng kể".into()),
+    };
     v_flex()
-        .p_3()
-        .gap_1()
-        .rounded_lg()
+        .id(id)
+        .flex_1()
+        .min_w_0()
+        .px(px(14.))
+        .py(px(11.))
+        .rounded(px(18.))
+        .bg(p.card)
+        .shadow(ui::chip_shadow(&p))
+        .cursor_pointer()
+        .hover(move |el| el.bg(p.card.blend(p.hover)))
+        .tab_index(0)
         .border_1()
-        .border_color(theme.border)
+        .border_color(transparent_black())
+        .focus_visible(move |el| el.border_color(p.accent))
+        .on_click(cx.listener(move |this, _, _, cx| this.open_delta_list(growing, cx)))
+        .child(
+            h_flex()
+                .gap(px(6.))
+                .text_size(px(12.))
+                .text_color(p.muted)
+                .child(div().flex_none().size(px(9.)).rounded(px(3.)).bg(color))
+                .child(div().flex_1().child(title))
+                .child(icons::chevron().size(px(10.)).text_color(p.faint)),
+        )
+        .child(
+            div()
+                .mt(px(3.))
+                .text_size(px(17.))
+                .line_height(px(23.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(delta),
+        )
+        .child(div().w_full().truncate().text_size(px(12.)).child(name))
 }
 
-fn section_title(title: &str, theme: &gpui_kit::component::theme::Theme) -> Div {
+fn none(text: &'static str, p: &Palette) -> Div {
     div()
-        .pb_1()
-        .text_sm()
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(theme.foreground)
-        .child(title.to_string())
+        .py(px(40.))
+        .text_center()
+        .text_color(p.muted)
+        .child(text)
 }
 
-fn empty_state(text: &str, theme: &gpui_kit::component::theme::Theme) -> AnyElement {
-    div()
-        .size_full()
-        .flex()
-        .items_center()
-        .justify_center()
-        .text_color(theme.muted_foreground)
-        .child(text.to_string())
-        .into_any_element()
+/// The folder and its parent, enough to tell "A" in ".../Versions/A" apart.
+fn short_name(path: &str) -> String {
+    let (parent, name) = split_path(path, "Home");
+    format!("{parent}{name}")
 }
 
-/// Label under a bar: the folder's own name, plus its parent when the name
-/// alone says little (e.g. "A" in ".../Versions/A").
-fn short_name(path: &str, root_label: &str) -> String {
+/// Parent folder with a trailing "/" (empty at the top), and own name.
+fn split_path(path: &str, root: &str) -> (String, String) {
     let mut parts = path.rsplit('/');
     match (parts.next(), parts.next()) {
-        (None, _) | (Some(""), _) => root_label.to_string(),
-        (Some(last), Some(parent)) if last.chars().count() <= 3 => format!("{parent}/{last}"),
-        (Some(last), _) => last.to_string(),
+        (None | Some(""), _) => (String::new(), root.to_string()),
+        (Some(name), Some(parent)) => (format!("{parent}/"), name.to_string()),
+        (Some(name), None) => (String::new(), name.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{axis, split_path};
+
+    #[test]
+    fn axis_covers_the_data_with_round_steps() {
+        assert_eq!(axis(212., 338.), (200., 350., 50.));
+        assert_eq!(axis(300.2, 304.9), (300., 306., 2.));
+        // No change at all still gives a drawable range.
+        let (low, high, step) = axis(100., 100.);
+        assert!(low <= 100. && high >= 100. && high > low && step > 0.);
+    }
+
+    #[test]
+    fn paths_split_into_parent_and_name() {
+        let split = |p| split_path(p, "~");
+        assert_eq!(
+            split("Library/Caches/Foo"),
+            ("Caches/".into(), "Foo".into())
+        );
+        assert_eq!(split("Downloads"), (String::new(), "Downloads".into()));
+        assert_eq!(split(""), (String::new(), "~".into()));
     }
 }
