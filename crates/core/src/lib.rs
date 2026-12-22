@@ -1,5 +1,6 @@
 pub mod cleanup;
 pub mod history;
+pub mod permission;
 pub mod scan;
 pub mod schedule;
 pub mod store;

@@ -11,6 +11,7 @@ use diskusage_core::{
 use gpui_kit::assets::IconName;
 use gpui_kit::component::theme::Theme;
 
+mod access;
 mod changes;
 mod cleaning;
 mod icons;
@@ -88,6 +89,7 @@ struct DiskUsage {
     last_scheduled: Option<SnapshotInfo>,
     /// Unsaved edits in the schedule settings dialog.
     schedule_draft: ScheduleDraft,
+    access: access::AccessState,
     /// The running scan's tasks; dropping them abandons the scan in the UI.
     scan_tasks: Vec<Task<()>>,
     /// Picks up scheduled scans and disk usage while the app is open.
@@ -100,6 +102,13 @@ impl DiskUsage {
         cx.observe_window_appearance(window, |_, window, cx| {
             Theme::sync_system_appearance(Some(window), cx);
             apply_mac_accent(cx);
+        })
+        .detach();
+        // Coming back from System Settings: the permission may have changed.
+        cx.observe_window_activation(window, |this, window, cx| {
+            if window.is_window_active() {
+                this.refresh_access(cx);
+            }
         })
         .detach();
         let mut this = Self {
@@ -123,6 +132,7 @@ impl DiskUsage {
             schedule_hours: None,
             last_scheduled: None,
             schedule_draft: ScheduleDraft::default(),
+            access: access::AccessState::new(),
             scan_tasks: Vec::new(),
             _poll: None,
         };
@@ -139,6 +149,7 @@ impl DiskUsage {
                     .update(cx, |this, cx| {
                         this.disk = diskusage_core::volume::usage(&this.root_path);
                         this.reload_if_newer(cx);
+                        this.refresh_access(cx);
                         cx.notify();
                     })
                     .is_ok();
@@ -975,6 +986,10 @@ impl Render for DiskUsage {
             .text_color(theme.foreground)
             .child(self.render_title_bar(cx))
             .child(self.render_header(cx))
+            .when(
+                self.scanning.is_none() && self.access.needs_banner(),
+                |el| el.child(self.render_access_banner(cx)),
+            )
             .when(self.scanning.is_some(), |el| {
                 el.child(div().flex_1().min_h_0().child(self.render_scanning(cx)))
             })
