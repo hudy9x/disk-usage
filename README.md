@@ -34,7 +34,7 @@ Cần macOS 12 trở lên, Rust bản stable mới và Xcode Command Line Tools.
 ./scripts/bundle.sh
 ```
 
-Kết quả nằm ở `dist/Disk Usage.app`, có kèm sẵn CLI. Kéo app vào thư mục Applications rồi mở.
+Kết quả nằm ở `dist/Disk Usage.app`, có kèm sẵn CLI. Kéo app vào thư mục Applications rồi mở, không cần chạy thêm script nào. Lần đầu, app hướng dẫn cấp quyền, sau đó bạn bấm quét.
 
 Script ký app bằng chứng chỉ "Apple Development" đầu tiên tìm thấy. Muốn dùng chứng chỉ khác thì đặt biến `DISKUSAGE_SIGN_IDENTITY`. Nếu không có chứng chỉ nào, app được ký ad-hoc và bạn phải cấp lại quyền sau mỗi lần build.
 
@@ -42,7 +42,28 @@ Script ký app bằng chứng chỉ "Apple Development" đầu tiên tìm thấy
 
 Thiếu quyền này, macOS sẽ hỏi lại ở mỗi lần quét, và lần quét theo lịch có thể bị treo để chờ trả lời. App hiện màn hình hướng dẫn khi chưa có quyền; bạn cũng có thể tự bật trong **Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Truy cập toàn bộ ổ đĩa**.
 
-Nếu chạy CLI từ terminal, hãy cấp quyền cho ứng dụng terminal đó.
+Quyền cấp cho app áp dụng cho cả lần quét theo lịch. Nếu chạy CLI từ terminal, hãy cấp quyền cho ứng dụng terminal đó.
+
+Nếu không thấy Disk Usage trong danh sách, hãy thoát hẳn Cài đặt hệ thống (Cmd+Q) rồi mở lại, hoặc kéo app từ Finder vào danh sách.
+
+### Bật lịch tự quét
+
+Lịch tắt sẵn khi cài mới. Bấm nút đồng hồ ở góc trên bên phải của app để bật và chọn giờ.
+
+Hãy đặt app vào Applications trước khi bật lịch. Lịch ghi nhớ vị trí của app, nên nếu chuyển app đi chỗ khác thì phải lưu lại lịch.
+
+Đóng cửa sổ hoặc bấm Cmd+Q là thoát hẳn app, không để lại icon trên thanh menu. Lịch vẫn chạy khi app đã tắt; lần quét đang chạy dở trong app thì dừng.
+
+### Gỡ cài đặt
+
+Chạy các lệnh sau khi app vẫn còn trong Applications, để gỡ lịch và quyền:
+
+```bash
+"/Applications/Disk Usage.app/Contents/MacOS/diskusage" schedule remove
+tccutil reset All local.diskusage.app
+```
+
+Sau đó thoát app và chuyển nó vào Thùng rác. Muốn xoá cả lịch sử quét và log thì xoá thêm các file trong bảng ở phần [Cách hoạt động](#cách-hoạt-động). Lịch sử quét đã xoá thì không khôi phục được.
 
 ## Dùng dòng lệnh
 
@@ -79,6 +100,7 @@ Khi phát triển, thay `diskusage` bằng `cargo run --release -p diskusage-cli
 | `crates/cli` | Công cụ dòng lệnh `diskusage` |
 | `crates/app` | App giao diện |
 | `scripts/bundle.sh` | Build, đóng gói và ký app |
+| `scripts/icon.sh` | Tạo lại `AppIcon.icns` sau khi sửa file SVG của icon |
 
 Chạy app trực tiếp từ mã nguồn:
 

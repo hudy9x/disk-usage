@@ -5,9 +5,10 @@ cd "$(dirname "$0")/.."
 cargo build --release -p diskusage-app -p diskusage-cli
 APP="dist/Disk Usage.app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp target/release/disk-usage-app "$APP/Contents/MacOS/disk-usage-app"
 cp target/release/diskusage "$APP/Contents/MacOS/diskusage"
+cp crates/app/assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -17,6 +18,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleDisplayName</key><string>Disk Usage</string>
   <key>CFBundleIdentifier</key><string>local.diskusage.app</string>
   <key>CFBundleExecutable</key><string>disk-usage-app</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>CFBundleVersion</key><string>1</string>
