@@ -99,6 +99,7 @@ Khi phát triển, thay `diskusage` bằng `cargo run --release -p diskusage-cli
 | `crates/core` | Quét, lưu lịch sử, so sánh, quy tắc dọn dẹp, lịch launchd |
 | `crates/cli` | Công cụ dòng lệnh `diskusage` |
 | `crates/app` | App giao diện |
+| `docs/index.html` | Trang giới thiệu, đăng qua GitHub Pages |
 | `scripts/bundle.sh` | Build, đóng gói và ký app |
 | `scripts/icon.sh` | Tạo lại `AppIcon.icns` sau khi sửa file SVG của icon |
 

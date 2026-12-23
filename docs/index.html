@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disk Usage: ổ đĩa đầy vì đâu, nhìn là biết</title>
+<meta name="description" content="Ứng dụng macOS chỉ ra thư mục nào đang chiếm chỗ, thứ gì vừa phình ra và dọn được gì mà không mất dữ liệu quan trọng.">
+<meta property="og:title" content="Disk Usage: ổ đĩa đầy vì đâu, nhìn là biết">
+<meta property="og:description" content="Ứng dụng macOS mã nguồn mở: xem thứ gì chiếm chỗ, thứ gì vừa phình ra và dọn cho an toàn.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgo8ZGVmcz4KPGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzRBNzBEQyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJGNTVENCIvPjwvbGluZWFyR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9Ii4zIiBjeT0iMCIgcj0iLjk1Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjA3Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9InJpbSIgeDE9Ii4wOCIgeTE9IjAiIHgyPSIuOTIiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjYyIi8+PHN0b3Agb2Zmc2V0PSIuMyIgc3RvcC1jb2xvcj0iI2ZmZiIgc3RvcC1vcGFjaXR5PSIuMiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4xIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii41Ii8+PC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJpbmsiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGQkY0RUEiLz48L2xpbmVhckdyYWRpZW50Pgo8ZmlsdGVyIGlkPSJkcm9wIiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIxNiIvPjwvZmlsdGVyPgo8ZmlsdGVyIGlkPSJzb2Z0IiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIxMyIvPjwvZmlsdGVyPgo8ZmlsdGVyIGlkPSJlZGdlIiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIxNCIvPjwvZmlsdGVyPgo8Y2xpcFBhdGggaWQ9InQiPjxyZWN0IHg9IjEwMCIgeT0iMTAwIiB3aWR0aD0iODI0IiBoZWlnaHQ9IjgyNCIgcng9IjE4NiIvPjwvY2xpcFBhdGg+CjxtYXNrIGlkPSJtIiBtYXNrVW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4PSIwIiB5PSIwIiB3aWR0aD0iMTAyNCIgaGVpZ2h0PSIxMDI0Ij48ZyBmaWxsPSIjZmZmIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIwIiBzdHJva2U9IiNmZmYiPjxwYXRoICBkPSJNNTEyIDMyMiBDNTY2IDMyMiA2MTQgMzMwIDY1MiAzNDYgQzY3MiAyOTAgNzEyIDI1OCA3NTQgMjYwIEM3OTQgMjY0IDgwNiAzMDQgODAwIDM1MCBDNzk1IDM5MCA3ODYgNDIwIDc3MiA0NDYgQzgwMiA0OTQgODI0IDU0NCA4MzYgNTk2IEM4MTggNTk4IDgwMiA2MDMgNzg4IDYxMiBDNzk0IDYzNCA3OTQgNjU0IDc4OCA2NzYgQzc2MiA2NzQgNzM4IDY4MiA3MTggNjk4IEM2NjggNzUyIDU5NiA3ODYgNTEyIDc4NiBMNTEyIDMyMiBaIi8+PHBhdGggIGQ9Ik01MTIgMzIyIEM0NTggMzIyIDQxMCAzMzAgMzcyIDM0NiBDMzUyIDI5MCAzMTIgMjU4IDI3MCAyNjAgQzIzMCAyNjQgMjE4IDMwNCAyMjQgMzUwIEMyMjkgMzkwIDIzOCA0MjAgMjUyIDQ0NiBDMjIyIDQ5NCAyMDAgNTQ0IDE4OCA1OTYgQzIwNiA1OTggMjIyIDYwMyAyMzYgNjEyIEMyMzAgNjM0IDIzMCA2NTQgMjM2IDY3NiBDMjYyIDY3NCAyODYgNjgyIDMwNiA2OTggQzM1NiA3NTIgNDI4IDc4NiA1MTIgNzg2IEw1MTIgMzIyIFoiLz48L2c+PGcgZmlsbD0iIzAwMCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxNiIgc3Ryb2tlPSIjMDAwIj48cGF0aCAgZD0iTTcwNCAzNzQgQzcxNCAzNDAgNzM0IDMxOCA3NTIgMzIwIEM3NjQgMzI0IDc2NCAzNDYgNzU4IDM2NiBDNzU0IDM4NCA3NDggMzk4IDc0MCA0MTAgQzczMCAzOTYgNzE4IDM4NCA3MDQgMzc0IFoiLz48cGF0aCAgZD0iTTMyMCAzNzQgQzMxMCAzNDAgMjkwIDMxOCAyNzIgMzIwIEMyNjAgMzI0IDI2MCAzNDYgMjY2IDM2NiBDMjcwIDM4NCAyNzYgMzk4IDI4NCA0MTAgQzI5NCAzOTYgMzA2IDM4NCAzMjAgMzc0IFoiLz48cGF0aCAgZD0iTTU1NCA1MjggQzU3NCA0ODAgNjIyIDQ2MCA2NzAgNDgwIEM3MjIgNTAyIDc2MCA1NTIgNzgwIDYwNCBDNzQ4IDYwNiA3MjIgNjE4IDcwMiA2MzggQzY0NiA2NDQgNTc0IDYxMCA1NTQgNTI4IFoiLz48cGF0aCAgZD0iTTQ3MCA1MjggQzQ1MCA0ODAgNDAyIDQ2MCAzNTQgNDgwIEMzMDIgNTAyIDI2NCA1NTIgMjQ0IDYwNCBDMjc2IDYwNiAzMDIgNjE4IDMyMiA2MzggQzM3OCA2NDQgNDUwIDYxMCA0NzAgNTI4IFoiLz48cGF0aCAgZD0iTTUxMiA2NDAgQzUzOCA2NDAgNTU2IDY0NiA1NTYgNjYwIEM1NTYgNjc4IDUzMCA2OTggNTEyIDY5OCBMNTEyIDY0MCBaIi8+PHBhdGggIGQ9Ik01MTIgNjQwIEM0ODYgNjQwIDQ2OCA2NDYgNDY4IDY2MCBDNDY4IDY3OCA0OTQgNjk4IDUxMiA2OTggTDUxMiA2NDAgWiIvPjwvZz48ZyBmaWxsPSIjMDAwIj48cGF0aCAgZD0iTTUxMiAyOTAgTDU0OCAyOTAgQzU0OCAzNzAgNTM4IDQyMCA1MjAgNDU2IEM1MTggNDYwIDUxNSA0NjIgNTEyIDQ2MiBMNTEyIDI5MCBaIi8+PHBhdGggIGQ9Ik01MTIgMjkwIEw0NzYgMjkwIEM0NzYgMzcwIDQ4NiA0MjAgNTA0IDQ1NiBDNTA2IDQ2MCA1MDkgNDYyIDUxMiA0NjIgTDUxMiAyOTAgWiIvPjwvZz48ZyBmaWxsPSIjZmZmIj48ZWxsaXBzZSBjeD0iNjQ2IiBjeT0iNTUzIiByeD0iMzEiIHJ5PSIzNSIvPjxlbGxpcHNlIGN4PSIzNzgiIGN5PSI1NTMiIHJ4PSIzMSIgcnk9IjM1Ii8+PC9nPjwvbWFzaz4KPC9kZWZzPgo8cmVjdCB4PSIxMDAiIHk9IjEwMCIgd2lkdGg9IjgyNCIgaGVpZ2h0PSI4MjQiIHJ4PSIxODYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTQpIiBmaWxsPSIjMDAwIiBvcGFjaXR5PSIuMzIiIGZpbHRlcj0idXJsKCNkcm9wKSIvPgo8cmVjdCB4PSIxMDAiIHk9IjEwMCIgd2lkdGg9IjgyNCIgaGVpZ2h0PSI4MjQiIHJ4PSIxODYiIGZpbGw9InVybCgjYmcpIi8+CjxyZWN0IHg9IjEwMCIgeT0iMTAwIiB3aWR0aD0iODI0IiBoZWlnaHQ9IjgyNCIgcng9IjE4NiIgZmlsbD0idXJsKCNnbG93KSIvPgo8ZyBjbGlwLXBhdGg9InVybCgjdCkiPjxyZWN0IHg9IjEwMCIgeT0iMTAwIiB3aWR0aD0iODI0IiBoZWlnaHQ9IjgyNCIgcng9IjE4NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI3JpbSkiIHN0cm9rZS13aWR0aD0iMzAiIG9wYWNpdHk9Ii4yIiBmaWx0ZXI9InVybCgjZWRnZSkiLz48L2c+CjxnIGZpbHRlcj0idXJsKCNzb2Z0KSIgb3BhY2l0eT0iLjI2IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDkpIj48cmVjdCB3aWR0aD0iMTAyNCIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjMDAwIiBtYXNrPSJ1cmwoI20pIi8+PC9nPgo8cmVjdCB3aWR0aD0iMTAyNCIgaGVpZ2h0PSIxMDI0IiBmaWxsPSJ1cmwoI2luaykiIG1hc2s9InVybCgjbSkiLz4KPHJlY3QgeD0iMTA0IiB5PSIxMDQiIHdpZHRoPSI4MTYiIGhlaWdodD0iODE2IiByeD0iMTgyIiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjcmltKSIgc3Ryb2tlLXdpZHRoPSI4Ii8+Cjwvc3ZnPg==">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Serif+Display:ital,wdth,wght@0,62.5..100,400..500;1,62.5..100,400..500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#f1f1f0; --card:#fff; --ink:#17171a; --soft:#6b6b73; --faint:#74747d; --line:#e6e6e8;
+  --blue:#2f55d4; --green:#12925c; --rose:#d93a6c; --orange:#f4630c;
+  --sans:"Be Vietnam Pro",-apple-system,"Helvetica Neue",sans-serif;
+  --serif:"Noto Serif Display","Playfair Display",Georgia,serif;
+  --ease:cubic-bezier(.22,.8,.24,1);
+  --icon:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgo8ZGVmcz4KPGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzRBNzBEQyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJGNTVENCIvPjwvbGluZWFyR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9Ii4zIiBjeT0iMCIgcj0iLjk1Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjA3Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9InJpbSIgeDE9Ii4wOCIgeTE9IjAiIHgyPSIuOTIiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjYyIi8+PHN0b3Agb2Zmc2V0PSIuMyIgc3RvcC1jb2xvcj0iI2ZmZiIgc3RvcC1vcGFjaXR5PSIuMiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4xIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii41Ii8+PC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJpbmsiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGQkY0RUEiLz48L2xpbmVhckdyYWRpZW50Pgo8ZmlsdGVyIGlkPSJkcm9wIiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIxNiIvPjwvZmlsdGVyPgo8ZmlsdGVyIGlkPSJzb2Z0IiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIxMyIvPjwvZmlsdGVyPgo8ZmlsdGVyIGlkPSJlZGdlIiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIxNCIvPjwvZmlsdGVyPgo8Y2xpcFBhdGggaWQ9InQiPjxyZWN0IHg9IjEwMCIgeT0iMTAwIiB3aWR0aD0iODI0IiBoZWlnaHQ9IjgyNCIgcng9IjE4NiIvPjwvY2xpcFBhdGg+CjxtYXNrIGlkPSJtIiBtYXNrVW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4PSIwIiB5PSIwIiB3aWR0aD0iMTAyNCIgaGVpZ2h0PSIxMDI0Ij48ZyBmaWxsPSIjZmZmIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIwIiBzdHJva2U9IiNmZmYiPjxwYXRoICBkPSJNNTEyIDMyMiBDNTY2IDMyMiA2MTQgMzMwIDY1MiAzNDYgQzY3MiAyOTAgNzEyIDI1OCA3NTQgMjYwIEM3OTQgMjY0IDgwNiAzMDQgODAwIDM1MCBDNzk1IDM5MCA3ODYgNDIwIDc3MiA0NDYgQzgwMiA0OTQgODI0IDU0NCA4MzYgNTk2IEM4MTggNTk4IDgwMiA2MDMgNzg4IDYxMiBDNzk0IDYzNCA3OTQgNjU0IDc4OCA2NzYgQzc2MiA2NzQgNzM4IDY4MiA3MTggNjk4IEM2NjggNzUyIDU5NiA3ODYgNTEyIDc4NiBMNTEyIDMyMiBaIi8+PHBhdGggIGQ9Ik01MTIgMzIyIEM0NTggMzIyIDQxMCAzMzAgMzcyIDM0NiBDMzUyIDI5MCAzMTIgMjU4IDI3MCAyNjAgQzIzMCAyNjQgMjE4IDMwNCAyMjQgMzUwIEMyMjkgMzkwIDIzOCA0MjAgMjUyIDQ0NiBDMjIyIDQ5NCAyMDAgNTQ0IDE4OCA1OTYgQzIwNiA1OTggMjIyIDYwMyAyMzYgNjEyIEMyMzAgNjM0IDIzMCA2NTQgMjM2IDY3NiBDMjYyIDY3NCAyODYgNjgyIDMwNiA2OTggQzM1NiA3NTIgNDI4IDc4NiA1MTIgNzg2IEw1MTIgMzIyIFoiLz48L2c+PGcgZmlsbD0iIzAwMCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxNiIgc3Ryb2tlPSIjMDAwIj48cGF0aCAgZD0iTTcwNCAzNzQgQzcxNCAzNDAgNzM0IDMxOCA3NTIgMzIwIEM3NjQgMzI0IDc2NCAzNDYgNzU4IDM2NiBDNzU0IDM4NCA3NDggMzk4IDc0MCA0MTAgQzczMCAzOTYgNzE4IDM4NCA3MDQgMzc0IFoiLz48cGF0aCAgZD0iTTMyMCAzNzQgQzMxMCAzNDAgMjkwIDMxOCAyNzIgMzIwIEMyNjAgMzI0IDI2MCAzNDYgMjY2IDM2NiBDMjcwIDM4NCAyNzYgMzk4IDI4NCA0MTAgQzI5NCAzOTYgMzA2IDM4NCAzMjAgMzc0IFoiLz48cGF0aCAgZD0iTTU1NCA1MjggQzU3NCA0ODAgNjIyIDQ2MCA2NzAgNDgwIEM3MjIgNTAyIDc2MCA1NTIgNzgwIDYwNCBDNzQ4IDYwNiA3MjIgNjE4IDcwMiA2MzggQzY0NiA2NDQgNTc0IDYxMCA1NTQgNTI4IFoiLz48cGF0aCAgZD0iTTQ3MCA1MjggQzQ1MCA0ODAgNDAyIDQ2MCAzNTQgNDgwIEMzMDIgNTAyIDI2NCA1NTIgMjQ0IDYwNCBDMjc2IDYwNiAzMDIgNjE4IDMyMiA2MzggQzM3OCA2NDQgNDUwIDYxMCA0NzAgNTI4IFoiLz48cGF0aCAgZD0iTTUxMiA2NDAgQzUzOCA2NDAgNTU2IDY0NiA1NTYgNjYwIEM1NTYgNjc4IDUzMCA2OTggNTEyIDY5OCBMNTEyIDY0MCBaIi8+PHBhdGggIGQ9Ik01MTIgNjQwIEM0ODYgNjQwIDQ2OCA2NDYgNDY4IDY2MCBDNDY4IDY3OCA0OTQgNjk4IDUxMiA2OTggTDUxMiA2NDAgWiIvPjwvZz48ZyBmaWxsPSIjMDAwIj48cGF0aCAgZD0iTTUxMiAyOTAgTDU0OCAyOTAgQzU0OCAzNzAgNTM4IDQyMCA1MjAgNDU2IEM1MTggNDYwIDUxNSA0NjIgNTEyIDQ2MiBMNTEyIDI5MCBaIi8+PHBhdGggIGQ9Ik01MTIgMjkwIEw0NzYgMjkwIEM0NzYgMzcwIDQ4NiA0MjAgNTA0IDQ1NiBDNTA2IDQ2MCA1MDkgNDYyIDUxMiA0NjIgTDUxMiAyOTAgWiIvPjwvZz48ZyBmaWxsPSIjZmZmIj48ZWxsaXBzZSBjeD0iNjQ2IiBjeT0iNTUzIiByeD0iMzEiIHJ5PSIzNSIvPjxlbGxpcHNlIGN4PSIzNzgiIGN5PSI1NTMiIHJ4PSIzMSIgcnk9IjM1Ii8+PC9nPjwvbWFzaz4KPC9kZWZzPgo8cmVjdCB4PSIxMDAiIHk9IjEwMCIgd2lkdGg9IjgyNCIgaGVpZ2h0PSI4MjQiIHJ4PSIxODYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTQpIiBmaWxsPSIjMDAwIiBvcGFjaXR5PSIuMzIiIGZpbHRlcj0idXJsKCNkcm9wKSIvPgo8cmVjdCB4PSIxMDAiIHk9IjEwMCIgd2lkdGg9IjgyNCIgaGVpZ2h0PSI4MjQiIHJ4PSIxODYiIGZpbGw9InVybCgjYmcpIi8+CjxyZWN0IHg9IjEwMCIgeT0iMTAwIiB3aWR0aD0iODI0IiBoZWlnaHQ9IjgyNCIgcng9IjE4NiIgZmlsbD0idXJsKCNnbG93KSIvPgo8ZyBjbGlwLXBhdGg9InVybCgjdCkiPjxyZWN0IHg9IjEwMCIgeT0iMTAwIiB3aWR0aD0iODI0IiBoZWlnaHQ9IjgyNCIgcng9IjE4NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI3JpbSkiIHN0cm9rZS13aWR0aD0iMzAiIG9wYWNpdHk9Ii4yIiBmaWx0ZXI9InVybCgjZWRnZSkiLz48L2c+CjxnIGZpbHRlcj0idXJsKCNzb2Z0KSIgb3BhY2l0eT0iLjI2IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDkpIj48cmVjdCB3aWR0aD0iMTAyNCIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjMDAwIiBtYXNrPSJ1cmwoI20pIi8+PC9nPgo8cmVjdCB3aWR0aD0iMTAyNCIgaGVpZ2h0PSIxMDI0IiBmaWxsPSJ1cmwoI2luaykiIG1hc2s9InVybCgjbSkiLz4KPHJlY3QgeD0iMTA0IiB5PSIxMDQiIHdpZHRoPSI4MTYiIGhlaWdodD0iODE2IiByeD0iMTgyIiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjcmltKSIgc3Ryb2tlLXdpZHRoPSI4Ii8+Cjwvc3ZnPg==");
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--page);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.wrap{width:min(1160px,100% - 40px);margin-inline:auto}
+.icon{display:block;background:var(--icon) center/124% no-repeat}
+.defs{position:absolute;width:0;height:0}
+
+/* top bar */
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-top:28px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;justify-self:start}
+.brand .icon{width:38px;height:38px}
+.menu{display:flex;gap:4px;padding:7px;background:#fff;border-radius:99px;box-shadow:0 1px 1px #0000000f,0 6px 18px -10px #0000001f}
+.menu a{padding:9px 17px;border-radius:99px;font-size:15px;color:#3b3b42;transition:background .2s}
+.menu a:hover{background:#f3f2f4}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:48px;padding:0 24px;border-radius:99px;font-size:15px;font-weight:500;white-space:nowrap;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.pill:hover{transform:translateY(-2px)}
+.pill:active{transform:scale(.98)}
+.dark{color:#fff;background:linear-gradient(#34313a,#17161a);box-shadow:inset 0 1px 0 #ffffff2e,0 1px 2px #0003,0 10px 20px -12px #0009}
+.light{background:#fff;padding-right:7px;box-shadow:0 1px 1px #0000000d,0 10px 24px -16px #0004}
+.light i{display:grid;place-items:center;width:35px;height:35px;border-radius:50%;background:#0b0b0d;color:#fff;box-shadow:0 5px 9px -3px #0008;transition:transform .35s var(--ease)}
+.light:hover i{transform:translateY(2px)}
+.top .pill{justify-self:end}
+
+/* hero */
+.hero{text-align:center;padding:76px 0 58px}
+.eyebrow{display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;font-weight:500;color:#5b5b63}
+.eyebrow span{background:#fff;border-radius:99px;padding:3px 13px}
+.eyebrow:before,.eyebrow:after{content:"";width:118px;height:7px;background:
+  radial-gradient(circle at var(--k) 50%,#fff 1.8px,#a9a9af 2.2px 3px,#0000 3.4px),linear-gradient(var(--d),#0000,#bdbdc2) center/100% 1px no-repeat}
+.eyebrow:before{--k:calc(100% - 4px);--d:90deg}.eyebrow:after{--k:4px;--d:270deg}
+h1,h2{font-family:var(--serif);font-stretch:72%;font-weight:400;letter-spacing:-.018em;text-wrap:balance}
+h1{font-size:clamp(42px,6.1vw,76px);line-height:1.2;margin:14px 0 12px}
+h1 em,h2 em{font-style:italic;padding-right:.05em}
+.hero p{max-width:530px;margin-inline:auto;color:var(--soft);font-size:17px;text-wrap:pretty}
+.cta{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:30px}
+
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;scroll-margin-top:24px}
+.card{position:relative;display:flex;flex-direction:column;overflow:hidden;background:var(--card);border-radius:22px;box-shadow:0 0 0 1px #0000000a,0 1px 2px #00000012,0 24px 40px -34px #0000004d;scroll-margin-top:24px}
+.w7{grid-column:span 7}.w5{grid-column:span 5}
+.label{position:relative;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:24px 26px 0;font-size:14px;font-weight:500;color:var(--faint)}
+.ticks{display:flex;gap:5px}
+.ticks b{width:4px;height:19px;border-radius:2px;background:#e9e9eb}
+.ticks b.on{background:var(--c)}
+.art{position:relative;height:330px;user-select:none;-webkit-user-select:none}
+.say{position:relative;z-index:5;padding:0 30px 34px;text-align:center}
+.say h3{font-size:21px;font-weight:500;letter-spacing:-.02em;line-height:1.35}
+.say h3:after{content:"";display:block;height:1px;width:min(230px,70%);margin:16px auto 15px;background:linear-gradient(90deg,#0000,#dcdce0,#0000)}
+.say p{max-width:390px;margin-inline:auto;color:var(--soft);font-size:15.5px;text-wrap:balance}
+.mesh{background-image:linear-gradient(#ffffff38 1px,#0000 1px),linear-gradient(90deg,#ffffff38 1px,#0000 1px);background-size:4px 4px}
+
+/* 1. scan */
+.scan{--c:var(--blue)}
+.scan .art{overflow:hidden;-webkit-mask:linear-gradient(#0000 2%,#000 26%,#000 78%,#0000 96%);mask:linear-gradient(#0000 2%,#000 26%,#000 78%,#0000 96%)}
+.scan .art:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 51px,#dfe3ee 51px 52px);-webkit-mask:repeating-linear-gradient(90deg,#000 0 3px,#0000 3px 7px);mask:repeating-linear-gradient(90deg,#000 0 3px,#0000 3px 7px)}
+.belt{position:absolute;inset:0 0 0 50%;width:min(470px,86%);translate:-50% 0}
+.fold{position:absolute;left:0;top:0;width:100%;height:190px;transform-origin:50% 0;color:var(--t);will-change:transform;transform:translateY(calc(var(--i)*60px - 26px)) scale(calc(.8 + var(--i)*.033))}
+.fold svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 -5px 9px #1f3f9a24)}
+.fold span{position:absolute;top:28px;left:24px;font-weight:500;font-size:16px}
+.fold small{position:absolute;top:33px;right:24px;font-size:14px;font-variant-numeric:tabular-nums;opacity:.86}
+.meter{position:absolute;z-index:6;left:50%;top:310px;translate:-50% 0;display:flex;align-items:center;gap:13px;width:292px;padding:8px 20px 8px 8px;background:#fff;border-radius:99px;box-shadow:0 0 0 1px #0000000a,0 18px 30px -14px #1d358a66,0 3px 6px #1d358a14}
+.meter i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(#5c80ea,#2f55d4);box-shadow:inset 0 1px 0 #ffffff66,0 6px 12px -4px #2f55d4a6}
+.meter i:before{content:"";width:13px;height:13px;border-radius:3.5px;background:#fff}
+.meter div{flex:1;min-width:0;font-size:13px;line-height:1.35;color:var(--soft)}
+.meter strong{display:flex;justify-content:space-between;color:var(--ink);font-weight:500;font-size:14px;font-variant-numeric:tabular-nums}
+.meter u{display:block;height:4px;margin-top:7px;border-radius:4px;background:#e8ebf3;overflow:hidden}
+.meter u:before{content:"";display:block;height:100%;border-radius:4px;background:var(--blue);width:calc(var(--p,42)*1%);transition:width .9s var(--ease)}
+.scan .say{padding-top:52px}
+
+/* 2. clean */
+.clean{--c:var(--green)}
+.panel{position:absolute;left:50%;top:104px;translate:-50% 0;width:min(326px,78%);height:216px;border-radius:18px;background-color:#bfecd3;box-shadow:inset 0 0 0 1px #ffffff80;overflow:hidden}
+.panel:before{content:"";position:absolute;inset:0;background:linear-gradient(#e2f7ea,#a4e2c0)}
+.panel:after{content:"";position:absolute;inset:0;background:inherit;background-color:#0000}
+.rac{position:absolute;left:50%;top:-14px;width:192px;height:176px;margin-left:-96px;color:#0f8553;animation:peek 7s var(--ease) infinite}
+.rac svg{width:100%;height:100%}
+.paw{position:absolute;z-index:2;top:95px;left:50%;width:36px;height:23px;margin-left:-104px;border-radius:15px 15px 13px 13px;background:linear-gradient(#17965f,#0d7a4b);box-shadow:0 4px 7px -2px #0b513073}
+.paw+.paw{margin-left:68px}
+.paw:before{content:"";position:absolute;left:11px;right:11px;bottom:4px;height:8px;border:solid #bfecd3;border-width:0 2px;border-radius:1px}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 5.4s infinite}
+@keyframes peek{0%,5%,100%{transform:translateY(34px)}14%,92%{transform:translateY(0)}}
+@keyframes blink{0%,46%,50%,54%,100%{transform:scaleY(1)}48%,52%{transform:scaleY(.08)}}
+.rows{position:absolute;z-index:3;left:50%;top:130px;translate:-50% 0;width:min(326px,78%)}
+.row{display:flex;align-items:center;gap:11px;width:86%;height:52px;margin-bottom:7px;padding:0 15px 0 12px;border-radius:13px;background:#fff;box-shadow:0 1px 2px #0b51301f,0 12px 18px -14px #0b513080;font-size:12px;line-height:1.35;color:#64706a;transition:transform .45s var(--ease),background .3s,color .3s}
+.row:nth-child(1){transform:translateX(9%)}.row:nth-child(2){transform:translateX(-10%)}.row:nth-child(3){transform:translateX(26%)}
+.row strong{display:block;color:var(--ink);font-weight:500;font-size:14px;transition:color .3s}
+.row span{flex:1;white-space:nowrap}
+.row em{font-style:normal;font-variant-numeric:tabular-nums;font-size:13px}
+.row i{flex:none;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #c5d0ca;color:#0000;transition:.3s}
+.row[aria-pressed=true]{background:linear-gradient(#25b478,#12925c);color:#e8fff3}
+.row[aria-pressed=true] strong{color:#fff}
+.row[aria-pressed=true] i{background:#fff;color:var(--green);box-shadow:none}
+.bin{position:absolute;z-index:4;left:50%;top:310px;translate:-50% 0;display:flex;align-items:center;gap:10px;height:46px;padding:0 20px;border-radius:99px;background:#17171a;color:#fff;font-size:14px;font-weight:500;white-space:nowrap;box-shadow:inset 0 1px 0 #ffffff2e,0 16px 24px -12px #0b513099}
+.bin b{font-weight:500;color:#8ff0bd;font-variant-numeric:tabular-nums}
+.clean .say{padding-top:52px}
+
+/* 3. changes */
+.grow{--c:var(--rose)}
+.grow .art{overflow:hidden}
+.grow .plot{position:absolute;left:0;bottom:22px;width:100%;height:250px;overflow:visible}
+.grow .stroke{fill:none;stroke:url(#roseline);stroke-width:4;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.mark{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px;border-radius:50%;background:linear-gradient(#ff7fa5,#d93a6c);border:4px solid #fff;box-shadow:0 5px 12px #d93a6c80;pointer-events:none}
+.mark:before{content:"";position:absolute;left:50%;top:18px;height:var(--h,120px);border-left:1.5px dashed #d93a6c66}
+.mark:after{content:attr(data-v);position:absolute;left:50%;bottom:24px;translate:-50% 0;padding:3px 10px;border-radius:99px;background:#17171a;color:#fff;font-size:12px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{position:absolute;z-index:3;left:26px;top:36px;width:224px;padding:14px 16px;border-radius:15px;background:#fff;box-shadow:0 0 0 1px #0000000a,0 3px 0 #f7c9d8,0 22px 30px -18px #a81f4d80;font-size:13px;line-height:1.4;color:var(--faint)}
+.note div{display:flex;justify-content:space-between;align-items:center;color:var(--ink);font-weight:500;font-size:15px}
+.note div+div{margin-top:9px;padding-top:9px;border-top:1px solid #f0f0f2;font-size:14px;font-weight:400}
+.up,.down{font-weight:500;font-variant-numeric:tabular-nums}
+.up{color:#c92b5d}.down{color:#0f8553}
+
+/* 4. schedule */
+.plan{--c:var(--orange)}
+.plan .art{overflow:hidden}
+.plan svg.arc{position:absolute;left:50%;top:-14px;translate:-50% 0;width:max(100%,560px);height:auto;aspect-ratio:680/330;-webkit-mask:linear-gradient(#000 64%,#0000 98%);mask:linear-gradient(#000 64%,#0000 98%)}
+.arc text{font:500 15px var(--sans);fill:#8b5a3c;text-anchor:middle}
+.next{position:absolute;left:0;right:0;top:222px;text-align:center;color:var(--soft);font-size:14px}
+.next strong{display:block;font:400 38px/1.3 var(--serif);font-stretch:72%;letter-spacing:-.01em;color:var(--ink)}
+.now{transition:transform 1.2s var(--ease)}
+
+/* closing */
+.end{text-align:center;padding:104px 0 80px;scroll-margin-top:0}
+.end .icon{width:112px;height:112px;margin:0 auto 20px}
+h2{font-size:clamp(34px,4.6vw,56px);line-height:1.22}
+.facts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 26px;list-style:none;padding:0;margin-top:26px;color:var(--soft);font-size:14.5px}
+footer{border-top:1px solid #e2e2e3;padding:22px 0 30px;color:var(--soft);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a:hover{color:var(--ink)}
+
+/* entrance */
+@media (prefers-reduced-motion:no-preference){
+  .hero>*{animation:rise .9s var(--ease) backwards}
+  .hero>:nth-child(2){animation-delay:.08s}.hero>:nth-child(3){animation-delay:.16s}.hero>:nth-child(4){animation-delay:.24s}
+  .bento{animation:rise 1.1s .34s var(--ease) backwards}
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+
+@media (max-width:900px){
+  .w7,.w5{grid-column:1/-1}
+  .menu{display:none}.top{grid-template-columns:1fr auto}
+}
+@media (max-width:560px){
+  .wrap{width:calc(100% - 28px)}
+  .note{left:20px;top:22px;width:200px;padding:12px 14px}
+  .plan svg.arc{width:max(100%,460px);top:14px}
+  .next{top:206px}
+  .hero{padding:52px 0 40px}
+  .label{padding:20px 20px 0}.say{padding-inline:20px}
+  .eyebrow:before,.eyebrow:after{width:64px}
+  .facts{flex-direction:column}
+  .end{padding:76px 0 60px}
+}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><defs>
+  <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#1b2f80" stop-opacity=".1"/></linearGradient>
+  <symbol id="fold" viewBox="0 0 440 190" preserveAspectRatio="none"><path fill="currentColor" d="M0 20Q0 0 20 0H142C166 0 164 24 190 24H420Q440 24 440 44V190H0Z"/><path fill="url(#sheen)" d="M0 20Q0 0 20 0H142C166 0 164 24 190 24H420Q440 24 440 44V190H0Z"/><path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" d="M.7 60V20Q.7 .7 20 .7H142C166 .7 164 24.7 190 24.7H420Q439.3 24.7 439.3 44V60"/></symbol>
+  <mask id="rm" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><g fill="#fff" stroke-linejoin="round" stroke-width="20" stroke="#fff"><path  d="M512 322 C566 322 614 330 652 346 C672 290 712 258 754 260 C794 264 806 304 800 350 C795 390 786 420 772 446 C802 494 824 544 836 596 C818 598 802 603 788 612 C794 634 794 654 788 676 C762 674 738 682 718 698 C668 752 596 786 512 786 L512 322 Z"/><path  d="M512 322 C458 322 410 330 372 346 C352 290 312 258 270 260 C230 264 218 304 224 350 C229 390 238 420 252 446 C222 494 200 544 188 596 C206 598 222 603 236 612 C230 634 230 654 236 676 C262 674 286 682 306 698 C356 752 428 786 512 786 L512 322 Z"/></g><g fill="#000" stroke-linejoin="round" stroke-width="16" stroke="#000"><path  d="M704 374 C714 340 734 318 752 320 C764 324 764 346 758 366 C754 384 748 398 740 410 C730 396 718 384 704 374 Z"/><path  d="M320 374 C310 340 290 318 272 320 C260 324 260 346 266 366 C270 384 276 398 284 410 C294 396 306 384 320 374 Z"/><path  d="M554 528 C574 480 622 460 670 480 C722 502 760 552 780 604 C748 606 722 618 702 638 C646 644 574 610 554 528 Z"/><path  d="M470 528 C450 480 402 460 354 480 C302 502 264 552 244 604 C276 606 302 618 322 638 C378 644 450 610 470 528 Z"/><path  d="M512 640 C538 640 556 646 556 660 C556 678 530 698 512 698 L512 640 Z"/><path  d="M512 640 C486 640 468 646 468 660 C468 678 494 698 512 698 L512 640 Z"/></g><g fill="#000"><path  d="M512 290 L548 290 C548 370 538 420 520 456 C518 460 515 462 512 462 L512 290 Z"/><path  d="M512 290 L476 290 C476 370 486 420 504 456 C506 460 509 462 512 462 L512 290 Z"/></g><g fill="#fff"><ellipse class="eye" cx="646" cy="553" rx="31" ry="35"/><ellipse class="eye" cx="378" cy="553" rx="31" ry="35"/></g></mask>
+</defs></svg>
+
+<header class="wrap top">
+  <a class="brand" href="#"><span class="icon"></span>Disk Usage</a>
+  <nav class="menu" aria-label="Chính"><a href="#tinh-nang">Tính năng</a><a href="#don-dep">Dọn dẹp an toàn</a><a href="#cai-dat">Cài đặt</a></nav>
+  <a class="pill dark" href="https://github.com/hudy9x/disk-usage"><svg width="19" height="19" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.530 15.590c.4.070.55-.17.55-.38v-1.490c-2.230.48-2.700-.94-2.700-.94-.36-.92-.89-1.170-.89-1.170-.73-.5.050-.49.050-.49.8.060 1.230.83 1.230.83.71 1.230 1.870.87 2.330.66.070-.52.28-.87.5-1.070-1.780-.2-3.640-.89-3.640-3.950 0-.87.31-1.590.82-2.150-.080-.2-.36-1.020.080-2.120 0 0 .67-.21 2.200.82a7.600 7.600 0 0 1 4 0c1.530-1.040 2.200-.82 2.200-.82.44 1.100.16 1.920.080 2.120.51.56.82 1.270.82 2.150 0 3.070-1.870 3.750-3.650 3.950.29.25.54.73.54 1.480v2.190c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>GitHub</a>
+</header>
+
+<main>
+<section class="wrap hero">
+  <div class="eyebrow"><span>Mã nguồn mở cho macOS</span></div>
+  <h1>Ổ đĩa đầy vì đâu, <em>nhìn là biết</em></h1>
+  <p>Thư mục nào đang chiếm chỗ, thứ gì vừa phình ra, và dọn được gì mà không mất dữ liệu quan trọng.</p>
+  <div class="cta">
+    <a class="pill dark" href="#cai-dat">Cài Disk Usage</a>
+    <a class="pill light" href="#tinh-nang">Xem tính năng <i><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"/></svg></i></a>
+  </div>
+</section>
+
+<section class="wrap bento" id="tinh-nang" aria-label="Tính năng">
+
+  <article class="card w7 scan">
+    <div class="label">Quét ổ đĩa <span class="ticks" aria-hidden="true"><b class="on"></b><b></b><b></b><b></b></span></div>
+    <div class="art" aria-hidden="true"><div class="belt" id="belt"></div></div>
+    <div class="meter" aria-hidden="true" id="meter"><i></i><div><strong><span>Đang quét</span><span id="pct">42%</span></strong><u></u></div></div>
+    <div class="say"><h3>Thấy ngay thứ chiếm chỗ</h3><p>Quét cả thư mục home rồi xếp mục lớn nhất lên đầu, để bạn đi thẳng tới thủ phạm.</p></div>
+  </article>
+
+  <article class="card w5 clean" id="don-dep">
+    <div class="label">Dọn dẹp <span class="ticks" aria-hidden="true"><b></b><b class="on"></b><b></b><b></b></span></div>
+    <div class="art">
+      <div class="rac" aria-hidden="true"><svg viewBox="150 220 724 600"><rect width="1024" height="1024" fill="currentColor" mask="url(#rm)"/></svg></div>
+      <div class="panel mesh"></div>
+      <i class="paw" aria-hidden="true"></i><i class="paw" aria-hidden="true"></i>
+      <div class="rows" role="group" aria-label="Thử chọn mục để dọn">
+        <button class="row" aria-pressed="true" data-gb="6.4"><i><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 6.300 5 8.700 9.500 3.600"/></svg></i><span><strong>Cache ứng dụng</strong>An toàn</span><em>6,4 GB</em></button>
+        <button class="row" aria-pressed="true" data-gb="12.8"><i><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 6.300 5 8.700 9.500 3.600"/></svg></i><span><strong>node_modules</strong>Tái tạo được</span><em>12,8 GB</em></button>
+        <button class="row" aria-pressed="false" data-gb="18.3"><i><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 6.300 5 8.700 9.500 3.600"/></svg></i><span><strong>Sao lưu iPhone</strong>Cần xem lại</span><em>18,3 GB</em></button>
+      </div>
+      <div class="bin" aria-live="polite">Vào Thùng rác <b id="sum">19,2 GB</b></div>
+    </div>
+    <div class="say"><h3>Dọn mà không lo xoá nhầm</h3><p>Ba mức an toàn, bạn chọn thì app mới dọn. Dữ liệu trình duyệt luôn được giữ nguyên.</p></div>
+  </article>
+
+  <article class="card w5 grow">
+    <div class="label">Thay đổi <span class="ticks" aria-hidden="true"><b></b><b></b><b class="on"></b><b></b></span></div>
+    <div class="art" id="chart" aria-hidden="true">
+      <svg class="plot" viewBox="0 0 480 250" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="rosefill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9a9c1"/><stop offset=".55" stop-color="#fcd3e0" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <linearGradient id="roseline" x1="0" x2="1"><stop offset="0" stop-color="#f7b5c9"/><stop offset=".6" stop-color="#ee5c89"/><stop offset="1" stop-color="#d93a6c"/></linearGradient>
+          <pattern id="mesh" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0H4M0 0V4" stroke="#fff" stroke-opacity=".34"/></pattern>
+        </defs>
+        <g stroke="#e4e0e3" stroke-dasharray="3 4"><path d="M0 60H480M0 112H480M0 164H480M0 216H480"/></g>
+        <path fill="url(#rosefill)" d="M0 196C44 194 62 182 100 183C142 184 160 172 196 170C236 168 250 176 276 160C314 136 316 78 352 66C392 53 420 74 480 48V250H0Z"/>
+        <path fill="url(#mesh)" d="M0 196C44 194 62 182 100 183C142 184 160 172 196 170C236 168 250 176 276 160C314 136 316 78 352 66C392 53 420 74 480 48V250H0Z"/>
+        <path class="stroke" id="curve" d="M0 196C44 194 62 182 100 183C142 184 160 172 196 170C236 168 250 176 276 160C314 136 316 78 352 66C392 53 420 74 480 48"/>
+      </svg>
+      <span class="mark" id="mark" data-v="238 GB"></span>
+      <div class="note"><div>Projects <span class="up">+8,6 GB</span></div>So với 7 ngày trước<div>Downloads <span class="down">−1,4 GB</span></div></div>
+    </div>
+    <div class="say"><h3>Biết thứ gì vừa phình ra</h3><p>So với lần quét trước, 24 giờ, 7 ngày hoặc 30 ngày trước.</p></div>
+  </article>
+
+  <article class="card w7 plan">
+    <div class="label">Tự quét theo lịch <span class="ticks" aria-hidden="true"><b></b><b></b><b></b><b class="on"></b></span></div>
+    <div class="art">
+      <svg class="arc" viewBox="0 0 680 330" aria-hidden="true">
+        <defs>
+          <linearGradient id="band" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="330"><stop offset="0" stop-color="#ffd3b5"/><stop offset="1" stop-color="#ffe9da"/></linearGradient>
+          <linearGradient id="disc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8f45"/><stop offset="1" stop-color="#ee5505"/></linearGradient>
+          <linearGradient id="disc2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a3f18"/><stop offset="1" stop-color="#4a1d0a"/></linearGradient>
+          <mask id="bandmask"><circle cx="340" cy="640" r="496" fill="none" stroke="#fff" stroke-width="92"/></mask>
+          <filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="11"/></filter>
+        </defs>
+        <circle cx="340" cy="640" r="496" fill="none" stroke="url(#band)" stroke-width="92"/>
+        <g mask="url(#bandmask)"><rect width="680" height="330" fill="url(#mesh)"/>
+          <ellipse cx="176" cy="180" rx="62" ry="30" fill="#e8590c" opacity=".5" filter="url(#b)" transform="rotate(-20 176 180)"/>
+          <ellipse cx="582" cy="212" rx="62" ry="30" fill="#4a1d0a" opacity=".5" filter="url(#b)" transform="rotate(27 582 212)"/></g>
+        <g fill="none" stroke="#f3b48d"><circle cx="340" cy="640" r="542"/><circle cx="340" cy="640" r="450"/></g>
+        <g id="hours" stroke="#dfa27d" stroke-width="1.5" stroke-linecap="round"></g>
+        <g class="now" id="now"><circle cx="340" cy="144" r="7" fill="#fff" stroke="#ee5505" stroke-width="4"/></g>
+        <g transform="translate(138 187)"><circle r="37" fill="url(#disc)"/><circle r="36.2" fill="none" stroke="#fff" stroke-opacity=".45"/><g stroke="#fff" stroke-width="3.4" stroke-linecap="round"><circle r="7.5" fill="#fff"/><path d="M0-17V-14M0 14V17M-17 0H-14M14 0H17M-12-12-9.9-9.9M9.9 9.9 12 12M12-12 9.9-9.9M-9.9 9.9-12 12"/></g></g>
+        <g transform="translate(542 187)"><circle r="37" fill="url(#disc2)"/><circle r="36.2" fill="none" stroke="#fff" stroke-opacity=".35"/><path fill="#fff" d="M4-16A16.500 16.500 0 1 0 16 6A13.500 13.500 0 0 1 4-16Z"/></g>
+        <text x="172" y="262">9:00</text><text x="508" y="262">21:00</text>
+      </svg>
+      <div class="next">Lần quét kế tiếp <strong id="next">9:00 và 21:00</strong></div>
+    </div>
+    <div class="say"><h3>Đóng app rồi vẫn quét đúng giờ</h3><p>Bật lịch một lần là xong. Lỡ giờ vì máy đang ngủ thì quét bù khi máy thức dậy.</p></div>
+  </article>
+</section>
+
+<section class="wrap end" id="cai-dat">
+  <div class="icon"></div>
+  <h2>Hết chỗ trống? <em>Hỏi gấu mèo</em></h2>
+  <div class="cta">
+    <a class="pill dark" href="https://github.com/hudy9x/disk-usage"><svg width="19" height="19" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.530 15.590c.4.070.55-.17.55-.38v-1.490c-2.230.48-2.700-.94-2.700-.94-.36-.92-.89-1.170-.89-1.170-.73-.5.050-.49.050-.49.8.060 1.230.83 1.230.83.71 1.230 1.870.87 2.330.66.070-.52.28-.87.5-1.070-1.780-.2-3.640-.89-3.640-3.950 0-.87.31-1.590.82-2.150-.080-.2-.36-1.020.080-2.120 0 0 .67-.21 2.200.82a7.600 7.600 0 0 1 4 0c1.530-1.040 2.200-.82 2.200-.82.44 1.100.16 1.920.080 2.120.51.56.82 1.270.82 2.150 0 3.070-1.870 3.750-3.650 3.950.29.25.54.73.54 1.480v2.190c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>Mã nguồn trên GitHub</a>
+    <a class="pill light" href="https://github.com/hudy9x/disk-usage#cài-đặt">Hướng dẫn cài đặt <i><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 8h11M9 3.500 13.500 8 9 12.500"/></svg></i></a>
+  </div>
+  <ul class="facts"><li>macOS 12 trở lên</li><li>Giao diện tiếng Việt</li><li>Mã nguồn mở</li><li>Kết quả quét chỉ lưu trên máy bạn</li></ul>
+</section>
+</main>
+
+<footer><div class="wrap"><span>Disk Usage</span><a href="https://github.com/hudy9x/disk-usage">GitHub</a></div></footer>
+
+<script>
+const $=id=>document.getElementById(id), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const vi=(n,d=1)=>n.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+// 1. Folders ride up from behind the meter. The bigger the folder, the deeper its blue.
+const dirs=[['Music',8.2],['Movies',64.5],['Documents',14.1],['Library',79.3],['Pictures',31.6],['Downloads',22.4],['Projects',59.8],['Desktop',4.7]];
+const shade=g=>{const t=Math.min(1,g/72),m=(a,b)=>Math.round(a+(b-a)*t);return`rgb(${m(214,52)},${m(227,92)},${m(250,220)})`};
+const belt=$('belt');
+dirs.forEach(([n,g],i)=>{const f=document.createElement('div');f.className='fold';f.style.cssText=`--i:${i};--t:${shade(g)};z-index:${i}`;
+  f.innerHTML=`<svg><use href="#fold"/></svg><span>${n}</span><small>${vi(g)} GB</small>`;
+  f.querySelectorAll('span,small').forEach(e=>e.style.color=g>40?'#fff':'#1c2f6b');belt.append(f)});
+const folds=[...belt.children],STEP=60,N=folds.length;
+function place(s){folds.forEach((f,i)=>{const p=((i-s)%N+N)%N;f.style.transform=`translateY(${p*STEP-26}px) scale(${.8+p*.033})`;f.style.zIndex=Math.floor(p*10)})}
+let seen=true,t0=performance.now(),last=-1;
+new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(belt);
+function roll(t){if(seen){const u=(t-t0)/1700,k=Math.floor(u),x=Math.min(1,(u-k)/.62),e=1-Math.pow(1-x,3);place(k+e);
+  if(k!==last){last=k;const p=Math.min(99,8+(k%16)*6);$('meter').style.setProperty('--p',p);$('pct').textContent=p+'%'}}requestAnimationFrame(roll)}
+calm?place(0):requestAnimationFrame(roll);
+
+// 2. Tick rows, see what goes to the Trash.
+const rows=[...document.querySelectorAll('.row')];
+rows.forEach(r=>r.onclick=()=>{r.setAttribute('aria-pressed',r.getAttribute('aria-pressed')!=='true');
+  $('sum').textContent=vi(rows.reduce((s,x)=>s+(x.getAttribute('aria-pressed')==='true'?+x.dataset.gb:0),0))+' GB'});
+
+// 3. The marker follows the pointer along the curve.
+const chart=$('chart'),curve=$('curve'),mark=$('mark'),L=curve.getTotalLength();
+function point(x){let a=0,b=L;for(let i=0;i<18;i++){const m=(a+b)/2;curve.getPointAtLength(m).x<x?a=m:b=m}return curve.getPointAtLength(a)}
+function mark_at(r){const p=point(r*480),box=chart.getBoundingClientRect(),top=box.height-272;
+  mark.style.transform=`translate(${p.x/480*box.width}px,${top+p.y}px)`;mark.style.setProperty('--h',232-p.y+'px');mark.dataset.v=Math.round(222+(196-p.y)*.125)+' GB'}
+const rest=()=>mark_at(chart.clientWidth<420?.82:.76);
+rest();addEventListener('resize',rest);
+chart.onpointermove=e=>{const b=chart.getBoundingClientRect();mark_at(Math.max(.07,Math.min(.93,(e.clientX-b.left)/b.width)))};
+chart.onpointerleave=rest;
+
+// 4. The arc is a day from 6:00 to midnight; the ring sits at the visitor's own time.
+const ang=h=>(h-15)/9*36;
+$('hours').innerHTML=Array.from({length:19},(_,i)=>i+6).map(h=>`<path d="M340 ${h%3?198:196}V${h%3?203:208}" transform="rotate(${ang(h)} 340 640)"/>`).join('');
+function tick(){const d=new Date(),h=d.getHours()+d.getMinutes()/60,to=h<9?9:h<21?21:33,m=Math.max(1,Math.ceil((to-h)*60-.01));
+  $('next').textContent='sau '+(m>=60?Math.floor(m/60)+' giờ ':'')+(m%60?m%60+' phút':'');
+  $('now').style.display=h<6?'none':'';$('now').setAttribute('transform',`rotate(${ang(h)} 340 640)`)}
+tick();setInterval(tick,20000);
+</script>
+</body>
+</html>
