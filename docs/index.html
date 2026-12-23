@@ -150,6 +150,7 @@ h2{font-size:clamp(34px,4.6vw,56px);line-height:1.22}
 footer{border-top:1px solid #e2e2e3;padding:22px 0 30px;color:var(--soft);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer a:hover{color:var(--ink)}
+.by{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:#0003;text-underline-offset:3px}
 
 /* entrance */
 @media (prefers-reduced-motion:no-preference){
@@ -196,7 +197,7 @@ footer a:hover{color:var(--ink)}
   <h1>Ổ đĩa đầy vì đâu, <em>nhìn là biết</em></h1>
   <p>Thư mục nào đang chiếm chỗ, thứ gì vừa phình ra, và dọn được gì mà không mất dữ liệu quan trọng.</p>
   <div class="cta">
-    <a class="pill dark" href="#cai-dat">Cài Disk Usage</a>
+    <a class="pill dark" href="https://github.com/hudy9x/disk-usage/releases/latest/download/Disk-Usage-macOS-arm64.dmg"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.500 6.800 8 10.300l3.500-3.500M2.500 13.500h11"/></svg>Tải cho macOS</a>
     <a class="pill light" href="#tinh-nang">Xem tính năng <i><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"/></svg></i></a>
   </div>
 </section>
@@ -278,14 +279,14 @@ footer a:hover{color:var(--ink)}
   <div class="icon"></div>
   <h2>Hết chỗ trống? <em>Hỏi gấu mèo</em></h2>
   <div class="cta">
-    <a class="pill dark" href="https://github.com/hudy9x/disk-usage"><svg width="19" height="19" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.530 15.590c.4.070.55-.17.55-.38v-1.490c-2.230.48-2.700-.94-2.700-.94-.36-.92-.89-1.170-.89-1.170-.73-.5.050-.49.050-.49.8.060 1.230.83 1.230.83.71 1.230 1.870.87 2.330.66.070-.52.28-.87.5-1.070-1.780-.2-3.640-.89-3.640-3.950 0-.87.31-1.590.82-2.150-.080-.2-.36-1.020.080-2.120 0 0 .67-.21 2.200.82a7.600 7.600 0 0 1 4 0c1.530-1.040 2.200-.82 2.200-.82.44 1.100.16 1.920.080 2.120.51.56.82 1.270.82 2.150 0 3.070-1.870 3.750-3.650 3.950.29.25.54.73.54 1.480v2.190c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>Mã nguồn trên GitHub</a>
-    <a class="pill light" href="https://github.com/hudy9x/disk-usage#cài-đặt">Hướng dẫn cài đặt <i><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 8h11M9 3.500 13.500 8 9 12.500"/></svg></i></a>
+    <a class="pill dark" href="https://github.com/hudy9x/disk-usage/releases/latest/download/Disk-Usage-macOS-arm64.dmg"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.500 6.800 8 10.300l3.500-3.500M2.500 13.500h11"/></svg>Tải cho macOS</a>
+    <a class="pill light" href="https://github.com/hudy9x/disk-usage">Mã nguồn trên GitHub <i><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 8h11M9 3.500 13.500 8 9 12.500"/></svg></i></a>
   </div>
-  <ul class="facts"><li>macOS 12 trở lên</li><li>Giao diện tiếng Việt</li><li>Mã nguồn mở</li><li>Kết quả quét chỉ lưu trên máy bạn</li></ul>
+  <ul class="facts"><li>macOS 12 trở lên, chip Apple</li><li>Giao diện tiếng Việt</li><li>Mã nguồn mở</li><li>Kết quả quét chỉ lưu trên máy bạn</li></ul>
 </section>
 </main>
 
-<footer><div class="wrap"><span>Disk Usage</span><a href="https://github.com/hudy9x/disk-usage">GitHub</a></div></footer>
+<footer><div class="wrap"><span>Tác giả: <a class="by" href="https://hudy9x.com">hudy9x.com</a></span><a href="https://github.com/hudy9x/disk-usage">GitHub</a></div></footer>
 
 <script>
 const $=id=>document.getElementById(id), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;

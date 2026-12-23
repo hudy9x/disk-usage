@@ -3,11 +3,13 @@
 set -eu
 cd "$(dirname "$0")/.."
 cargo build --release -p diskusage-app -p diskusage-cli
-APP="dist/Disk Usage.app"
+BIN="${CARGO_TARGET_DIR:-target}/release"
+APP="${DISKUSAGE_DIST:-dist}/Disk Usage.app"
+VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp target/release/disk-usage-app "$APP/Contents/MacOS/disk-usage-app"
-cp target/release/diskusage "$APP/Contents/MacOS/diskusage"
+cp "$BIN/disk-usage-app" "$APP/Contents/MacOS/disk-usage-app"
+cp "$BIN/diskusage" "$APP/Contents/MacOS/diskusage"
 cp crates/app/assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -20,7 +22,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>disk-usage-app</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSHighResolutionCapable</key><true/>

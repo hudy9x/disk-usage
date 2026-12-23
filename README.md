@@ -28,13 +28,25 @@ Hồ sơ, cookie, lịch sử và cache của các trình duyệt phổ biến (
 
 ## Cài đặt
 
-Cần macOS 12 trở lên, Rust bản stable mới và Xcode Command Line Tools.
+### Tải bản dựng sẵn
+
+Cần macOS 12 trở lên và máy dùng chip Apple (M1 trở lên).
+
+1. Tải [Disk-Usage-macOS-arm64.dmg](https://github.com/hudy9x/disk-usage/releases/latest/download/Disk-Usage-macOS-arm64.dmg), hoặc chọn phiên bản ở trang [Releases](https://github.com/hudy9x/disk-usage/releases).
+2. Mở file, kéo Disk Usage vào Applications rồi mở từ đó.
+3. Lần đầu, macOS sẽ chặn vì app chưa được Apple xác minh (notarize). Vào **Cài đặt hệ thống › Quyền riêng tư & Bảo mật**, kéo xuống và bấm **Vẫn mở** (Open Anyway).
+
+App hướng dẫn cấp quyền ở lần mở đầu, sau đó bạn bấm quét. Bản tải sẵn được ký ad-hoc, nên sau mỗi lần cập nhật phiên bản, bạn phải làm lại bước 3 và cấp lại quyền Full Disk Access.
+
+### Tự build
+
+Cần Rust bản stable mới và Xcode Command Line Tools.
 
 ```bash
 ./scripts/bundle.sh
 ```
 
-Kết quả nằm ở `dist/Disk Usage.app`, có kèm sẵn CLI. Kéo app vào thư mục Applications rồi mở, không cần chạy thêm script nào. Lần đầu, app hướng dẫn cấp quyền, sau đó bạn bấm quét.
+Kết quả nằm ở `dist/Disk Usage.app`, có kèm sẵn CLI. Kéo app vào thư mục Applications rồi mở, không cần chạy thêm script nào.
 
 Script ký app bằng chứng chỉ "Apple Development" đầu tiên tìm thấy. Muốn dùng chứng chỉ khác thì đặt biến `DISKUSAGE_SIGN_IDENTITY`. Nếu không có chứng chỉ nào, app được ký ad-hoc và bạn phải cấp lại quyền sau mỗi lần build.
 
@@ -101,6 +113,7 @@ Khi phát triển, thay `diskusage` bằng `cargo run --release -p diskusage-cli
 | `crates/app` | App giao diện |
 | `docs/index.html` | Trang giới thiệu, đăng qua GitHub Pages |
 | `scripts/bundle.sh` | Build, đóng gói và ký app |
+| `scripts/release.sh` | Tạo file `.dmg` để đăng lên GitHub Releases |
 | `scripts/icon.sh` | Tạo lại `AppIcon.icns` sau khi sửa file SVG của icon |
 
 Chạy app trực tiếp từ mã nguồn:
