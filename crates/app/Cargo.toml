@@ -2,6 +2,7 @@
 name = "diskusage-app"
 edition.workspace = true
 version.workspace = true
+license.workspace = true
 
 [[bin]]
 name = "disk-usage-app"

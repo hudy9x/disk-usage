@@ -116,3 +116,7 @@ cargo test --workspace
 ```
 
 Quy tắc dọn dẹp và danh sách dữ liệu được bảo vệ nằm trong `crates/core/src/cleanup.rs`.
+
+## Giấy phép
+
+Phát hành theo giấy phép [MIT](LICENSE).
